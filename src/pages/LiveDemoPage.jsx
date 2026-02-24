@@ -2,62 +2,97 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 /* ─── Simulation data ─────────────────────────────────────────────── */
-const SIMULATION_STEPS = [
-  { phase:'planning',   agent:'orchestrator', text:"[ORCHESTRATOR]: Initiating 'Planning' phase for Adaptive Cornering Light (ACL) feature." },
-  { phase:'planning',   agent:'requirement',  text:"[REQ-AGENT]: Accessing Codebeamer baseline 'EU-Lighting-2025'. Analyzing ECR #LGT-0012 for ACL." },
-  { phase:'planning',   agent:'requirement',  text:"[REQ-AGENT]: Identified gap: Missing formal requirement for 'Dynamic Beam Angle based on Steering Input > 15 deg'." },
-  { phase:'planning',   agent:'requirement',  text:"[REQ-AGENT]: Creating formal requirement R-LGT-ACL-001 in DOORS. Linking to ECR #LGT-0012." },
-  { phase:'planning',   agent:'orchestrator', text:"[ORCHESTRATOR]: Activating Architecture Agent for impact analysis." },
-  { phase:'planning',   agent:'architecture', text:"[ARCH-AGENT]: Querying Catiamagic for HCU design impact. Accessing GraphRAG for 'Dynamic Light Module' patterns." },
-  { phase:'planning',   agent:'architecture', text:"[ARCH-AGENT]: Design impact identified: Update to 'Beam Actuator Control SWC'. Pattern 'SteeringAngleDriven_v2.0' is compatible." },
-  { phase:'planning',   agent:'architecture', text:"[ARCH-AGENT]: Updating HCU design diagram in Catiamagic. Generating detailed tasks for Code Agent." },
-  { phase:'planning',   agent:'test',         text:"[TEST-AGENT]: Generating test cases for R-LGT-ACL-001. Focus: 'Steering Angle Threshold' & 'Beam Transition Smoothness'." },
-  { phase:'planning',   agent:'test',         text:"[TEST-AGENT]: Creating Robot Framework test suite 'TS-ACL-001_SteeringActuator.robot'." },
-  { phase:'execution',  agent:'orchestrator', text:"[ORCHESTRATOR]: 'Planning' phase complete. Initiating 'Execution' phase." },
-  { phase:'execution',  agent:'code',         text:"[CODE-AGENT]: Receiving task: Implement 'AdaptiveCorneringLight_Logic()' in 'BeamActuator.c'." },
-  { phase:'execution',  agent:'code',         text:"[CODE-AGENT]: Consulting Code Memory for 'Beam Actuator SWC' layer. Applying 'Lighting_MISRA_C_2012' skill." },
-  { phase:'execution',  agent:'code',         text:"[CODE-AGENT]: Generating C code. Pushing to Git branch 'feature/ACL-001'." },
-  { phase:'execution',  agent:'code',         text:"[CODE-AGENT]: Klockwork/Polyspace scan complete. No critical defects found. Passed. ✓" },
-  { phase:'execution',  agent:'test',         text:"[TEST-AGENT]: Executing 'TS-ACL-001_SteeringActuator.robot' via Robot Framework." },
-  { phase:'execution',  agent:'test',         text:"[TEST-AGENT]: Running Vector Cast unit tests for 'AdaptiveCorneringLight_Logic()'. Coverage: 98%." },
-  { phase:'execution',  agent:'test',         text:"[TEST-AGENT]: Integration test: Pass. Validation test: Pass. ✓" },
-  { phase:'validation', agent:'orchestrator', text:"[ORCHESTRATOR]: 'Execution' phase complete. Initiating 'Validation' phase." },
-  { phase:'validation', agent:'orchestrator', text:"[ORCHESTRATOR]: Verifying all tasks closed, test cases passed, PR created and merged." },
-  { phase:'validation', agent:'orchestrator', text:"[ORCHESTRATOR]: Scenario 'Adaptive Cornering Light' completed successfully. ✓" },
-]
-const TOTAL = SIMULATION_STEPS.length
+const SCENARIOS = {
+  scenario1: {
+    id: 'scenario1',
+    type: 'ECR',
+    project: 'HL-A8 LED Module',
+    title: 'Thermal Management Threshold Update',
+    description: 'Targeted change request for junction temperature threshold calibration.',
+    steps: [
+      { phase: 'planning', agent: 'orchestrator', text: "[ORCHESTRATOR]: ECR #LGT-0089 received from BMW Engineering. Subject: Thermal shutdown threshold update for HL-A8 LED module variant B. Initiating V-Model change workflow." },
+      { phase: 'planning', agent: 'orchestrator', text: "[ORCHESTRATOR]: Scope classification: low-complexity parameter change. No architecture refactoring required. Activating Req-Agent for DOORS impact." },
+      { phase: 'planning', agent: 'requirement', text: "[REQ-AGENT]: Scanning DOORS baseline 'HL-A8-v4.2'. Located affected requirement R-LGT-THERM-003: max_junction_temp = 125°C. Status: needs update." },
+      { phase: 'planning', agent: 'requirement', text: "[REQ-AGENT]: Updating R-LGT-THERM-003: threshold changed 125°C → 110°C. Version 2.0 created. Linked to ECR #LGT-0089. Traceability maintained." },
+      { phase: 'planning', agent: 'architecture', text: "[ARCH-AGENT]: Impact analysis: ThermalProtection_SWC only. No interface or port changes. Calibration parameter THERM_MAX_TEMP_C to be updated in ThermalMgmt.h." },
+      { phase: 'planning', agent: 'architecture', text: "[ARCH-AGENT]: Catiamagic updated: calibration parameter delta documented. Implementation task dispatched to Code Agent. No SWC topology change." },
+      { phase: 'planning', agent: 'test', text: "[TEST-AGENT]: Identifying test cases referencing 125°C threshold. Affected: TC-THERM-002, TC-THERM-004. Updating expected values to 110°C." },
+      { phase: 'execution', agent: 'code', text: "[CODE-AGENT]: Locating THERM_MAX_TEMP_C in ThermalMgmt.h. Current value: 125.0F. Updating to 110.0F on branch feature/ECR-LGT-0089." },
+      { phase: 'execution', agent: 'code', text: "[CODE-AGENT]: Klockwork scan: PASS. Polyspace: no runtime errors. MISRA-C:2012: PASS. Diff confirmed: single-constant change only." },
+      { phase: 'execution', agent: 'orchestrator', text: "[ORCHESTRATOR]: Regression guard: scanning all SWCs that import ThermalMgmt.h. Found: BeamActuator_SWC, FaultHandler_SWC. No logic breakage detected." },
+      { phase: 'execution', agent: 'test', text: "[TEST-AGENT]: Executing updated TS-THERM-001 suite (4 test cases) via VectorCast. Running regression on BeamActuator_SWC and FaultHandler_SWC." },
+      { phase: 'execution', agent: 'test', text: "[TEST-AGENT]: All tests PASS. Coverage: 96%. Regression: no regressions in dependent SWCs. ✓" },
+      { phase: 'validation', agent: 'orchestrator', text: "[ORCHESTRATOR]: Traceability check: ECR #LGT-0089 → R-LGT-THERM-003 v2.0 → design delta → code change → test evidence. Complete." },
+      { phase: 'validation', agent: 'orchestrator', text: "[ORCHESTRATOR]: ASPICE Quality review: SWE.3 (detailed design) and SWE.4 (unit implementation) work products updated and consistent. PA.1: PASS." },
+      { phase: 'validation', agent: 'orchestrator', text: "[ORCHESTRATOR]: PR merged to main. DOORS baseline locked at v4.3. ECR #LGT-0089 → CLOSED. OEM notification sent. ✓" },
+    ]
+  },
+  scenario2: {
+    id: 'scenario2',
+    type: 'New Project',
+    project: 'EVO-2026 Platform',
+    title: 'Matrix LED Headlamp from Customer STS',
+    description: 'Greenfield creation of a Matrix LED system with ASIL-B requirements.',
+    steps: [
+      { phase: 'planning', agent: 'orchestrator', text: "[ORCHESTRATOR]: New project initiated: PROJ#HL-EVO-2026 — Matrix LED Headlamp. Customer STS v1.0 received from Stellantis. Parsing document." },
+      { phase: 'planning', agent: 'orchestrator', text: "[ORCHESTRATOR]: STS parsing complete: 47 customer-level requirements extracted. Assigning to Req Agent for formal derivation." },
+      { phase: 'planning', agent: 'requirement', text: "[REQ-AGENT]: Classifying 47 requirements by V-Model level. Querying GraphRAG for prior Matrix LED projects. Found 2 reference architectures." },
+      { phase: 'planning', agent: 'requirement', text: "[REQ-AGENT]: 12 System-level requirements created in DOORS (SR-EVO-001 to SR-EVO-012). Fully linked to STS sections." },
+      { phase: 'planning', agent: 'requirement', text: "[REQ-AGENT]: 28 SW-level requirements derived (SWRS-EVO-001 to SWRS-EVO-028). 4 flagged ASIL-B: thermal protection, LED fault detection, overvoltage cutoff, LIN comm timeout." },
+      { phase: 'planning', agent: 'orchestrator', text: "[ORCHESTRATOR]: ASIL-B classification confirmed for 4 requirements. Safety Goals SG-EVO-001 to SG-EVO-004 registered. Functional Safety Concept document created." },
+      { phase: 'planning', agent: 'architecture', text: "[ARCH-AGENT]: Designing HCU architecture for EVO-2026. Querying GraphRAG for 'Matrix LED + LIN topology' patterns. Pattern 'MatrixHCU_v4.0' selected." },
+      { phase: 'planning', agent: 'architecture', text: "[ARCH-AGENT]: Architecture decision: 3 SWCs required — MatrixLED_Control_SWC, ThermalProtection_SWC, LIN_Comm_SWC. Interfaces and AUTOSAR ports defined." },
+      { phase: 'planning', agent: 'architecture', text: "[ARCH-AGENT]: Catiamagic: HCU block diagram created. SWC specifications and port contracts documented. Implementation tasks dispatched to Code Agent." },
+      { phase: 'planning', agent: 'test', text: "[TEST-AGENT]: Creating test architecture from scratch. Unit test plans for all 3 SWCs. Integration test plan for SWC interactions. MC/DC required for 4 ASIL-B functions." },
+      { phase: 'planning', agent: 'orchestrator', text: "[ORCHESTRATOR]: Planning phase complete. 12 system reqs, 28 SW reqs, 3 SWC specs, test plan. Initiating Execution phase." },
+      { phase: 'execution', agent: 'code', text: "[CODE-AGENT]: Implementing MatrixLED_Control_SWC (460 lines). LED zone mapping, intensity calibration, zone suppression logic." },
+      { phase: 'execution', agent: 'code', text: "[CODE-AGENT]: Implementing ThermalProtection_SWC (295 lines). ASIL-B thermal monitoring, staged power derating, emergency shutdown." },
+      { phase: 'execution', agent: 'code', text: "[CODE-AGENT]: Implementing LIN_Comm_SWC (340 lines). LIN 2.2A protocol stack, schedule table, diagnostic frame handling." },
+      { phase: 'execution', agent: 'code', text: "[CODE-AGENT]: Klockwork + Polyspace scan across all 3 SWCs: 0 critical defects. MISRA-C:2012: PASS. Pushing to Git branch feature/HL-EVO-2026-v1." },
+      { phase: 'execution', agent: 'test', text: "[TEST-AGENT]: Executing VectorCast unit tests: 51 test cases across 3 SWCs. MatrixLED 94%, Thermal 99%, LIN_Comm 92% coverage." },
+      { phase: 'execution', agent: 'test', text: "[TEST-AGENT]: MC/DC coverage verified for all 4 ASIL-B functions: 100%. 12 integration tests: SWC interaction signals validated via CANalyzer. All PASS. ✓" },
+      { phase: 'execution', agent: 'orchestrator', text: "[ORCHESTRATOR]: Reviewing ASIL-B evidence package: safety goals, derived requirements, design docs, test reports. No gaps detected." },
+      { phase: 'execution', agent: 'orchestrator', text: "[ORCHESTRATOR]: ASIL-B review: PASSED. Safety Case document signed off. SWE outputs approved for release." },
+      { phase: 'validation', agent: 'orchestrator', text: "[ORCHESTRATOR]: Full traceability matrix verified: STS → SR → SWRS → SWC design → code → unit tests → integration tests. 100% coverage." },
+      { phase: 'validation', agent: 'orchestrator', text: "[ORCHESTRATOR]: ASPICE Quality review: SWE.1–SWE.6 work products all created and consistent. PA.1 compliance: PASS." },
+      { phase: 'validation', agent: 'orchestrator', text: "[ORCHESTRATOR]: PROJ#HL-EVO-2026 baseline established. Git tag v1.0.0. DOORS baseline locked. Documentation package delivered to Stellantis. ✓" },
+    ]
+  }
+}
 
 const AGENT_META = {
-  orchestrator:{ label:'Orchestrator', color:'#3b82f6', bg:'rgba(59,130,246,0.12)' },
-  requirement: { label:'Req-Agent',    color:'#a78bfa', bg:'rgba(167,139,250,0.12)' },
-  architecture:{ label:'Arch-Agent',   color:'#f59e0b', bg:'rgba(245,158,11,0.12)'  },
-  test:        { label:'Test-Agent',   color:'#4ade80', bg:'rgba(74,222,128,0.12)'  },
-  code:        { label:'Code-Agent',   color:'#38bdf8', bg:'rgba(56,189,248,0.12)'  },
+  orchestrator: { label: 'Orchestrator', color: '#3b82f6', bg: 'rgba(59,130,246,0.12)' },
+  requirement: { label: 'Req-Agent', color: '#a78bfa', bg: 'rgba(167,139,250,0.12)' },
+  architecture: { label: 'Arch-Agent', color: '#f59e0b', bg: 'rgba(245,158,11,0.12)' },
+  test: { label: 'Test-Agent', color: '#4ade80', bg: 'rgba(74,222,128,0.12)' },
+  code: { label: 'Code-Agent', color: '#38bdf8', bg: 'rgba(56,189,248,0.12)' },
 }
 const LOG_COLORS = {
-  orchestrator:'#60a5fa', requirement:'#c4b5fd',
-  architecture:'#fbbf24', test:'#4ade80', code:'#7dd3fc',
+  orchestrator: '#60a5fa', requirement: '#c4b5fd',
+  architecture: '#fbbf24', test: '#4ade80', code: '#7dd3fc',
 }
 const SPEED_PRESETS = [
-  { label:'SLOW',   charMs:55,  pauseMs:900 },
-  { label:'NORMAL', charMs:18,  pauseMs:480 },
-  { label:'FAST',   charMs:4,   pauseMs:80  },
+  { label: 'SLOW', charMs: 55, pauseMs: 900 },
+  { label: 'NORMAL', charMs: 18, pauseMs: 480 },
+  { label: 'FAST', charMs: 4, pauseMs: 80 },
 ]
 
 /* ─── Derive phase/progress/agent from how many steps are visible ─── */
-function stateFromIdx(n) {
-  if (n <= 0) return { phase:'planning', agent:'orchestrator',
-    progress:{ planning:0, execution:0, validation:0 } }
-  const step = SIMULATION_STEPS[n - 1]
-  const phaseSteps = SIMULATION_STEPS.filter(s => s.phase === step.phase)
+function stateFromIdx(n, scenarioSteps) {
+  if (n <= 0 || !scenarioSteps) return {
+    phase: 'planning', agent: 'orchestrator',
+    progress: { planning: 0, execution: 0, validation: 0 }
+  }
+  const step = scenarioSteps[n - 1]
+  const phaseSteps = scenarioSteps.filter(s => s.phase === step.phase)
   const idx = phaseSteps.findIndex(s => s === step)
   const pct = Math.round(((idx + 1) / phaseSteps.length) * 100)
   return {
     phase: step.phase, agent: step.agent,
-    progress:{
-      planning:   step.phase==='planning'   ? pct : step.phase!=='planning'   ? 100 : 0,
-      execution:  step.phase==='execution'  ? pct : step.phase==='validation' ? 100 : 0,
-      validation: step.phase==='validation' ? pct : 0,
+    progress: {
+      planning: step.phase === 'planning' ? pct : step.phase !== 'planning' ? 100 : 0,
+      execution: step.phase === 'execution' ? pct : step.phase === 'validation' ? 100 : 0,
+      validation: step.phase === 'validation' ? pct : 0,
     },
   }
 }
@@ -66,159 +101,147 @@ function stateFromIdx(n) {
    ORCHESTRATOR CONTROL MESH — interactive HTML + SVG overlay
    ═══════════════════════════════════════════════════════════════════ */
 const MESH_AGENTS = [
-  { id:'requirement',  label:'REQ-AGENT',  role:'Requirement Analyst', icon:'📋', color:'#a78bfa', gridCol:0, gridRow:0 },
-  { id:'architecture', label:'ARCH-AGENT', role:'System Designer',     icon:'🏗',  color:'#f59e0b', gridCol:2, gridRow:0 },
-  { id:'code',         label:'CODE-AGENT', role:'Code Implementer',    icon:'💻',  color:'#38bdf8', gridCol:0, gridRow:2 },
-  { id:'test',         label:'TEST-AGENT', role:'Quality Guardian',    icon:'🧪',  color:'#4ade80', gridCol:2, gridRow:2 },
+  { id: 'requirement', label: 'REQ', role: 'Requirement', icon: '📋', color: '#a78bfa', angle: -135 },
+  { id: 'architecture', label: 'ARCH', role: 'Architecture', icon: '🏗', color: '#f59e0b', angle: -45 },
+  { id: 'code', label: 'CODE', role: 'Code', icon: '💻', color: '#38bdf8', angle: 135 },
+  { id: 'test', label: 'TEST', role: 'Test', icon: '🧪', color: '#4ade80', angle: 45 },
 ]
 
-/* Agent card positioned in the 3×3 grid */
-function AgentMeshCard({ agent, isActive, taskSnippet }) {
+/* Agent node positioned radially */
+function AgentMeshNode({ agent, isActive }) {
+  const radius = 38
+  const x = 50 + radius * Math.cos((agent.angle * Math.PI) / 180)
+  const y = 50 + radius * Math.sin((agent.angle * Math.PI) / 180)
+
   return (
     <motion.div
+      initial={false}
       animate={{
-        borderColor: isActive ? agent.color : '#1e3a5f',
-        backgroundColor: isActive ? `${agent.color}14` : '#07111e',
-        boxShadow: isActive
-          ? `0 0 18px ${agent.color}50, 0 0 36px ${agent.color}20`
-          : '0 0 0px transparent',
+        scale: isActive ? 1.15 : 1,
+        boxShadow: isActive ? `0 0 25px ${agent.color}80, 0 0 50px ${agent.color}30` : '0 0 10px rgba(0,0,0,0.5)',
       }}
-      transition={{ duration:0.4 }}
-      className="rounded-xl border flex flex-col p-2.5 relative overflow-hidden z-10"
-      style={{ gridColumn: agent.gridCol + 1, gridRow: agent.gridRow + 1 }}
-      role="status" aria-label={`${agent.label} — ${isActive ? 'active' : 'standby'}`}
+      className="absolute flex flex-col items-center justify-center p-2 rounded-2xl border-2 z-20 transition-colors duration-500 backdrop-blur-md"
+      style={{
+        left: `${x}%`, top: `${y}%`,
+        transform: 'translate(-50%, -50%)',
+        width: '64px', height: '64px',
+        borderColor: isActive ? agent.color : '#1e3a5f',
+        backgroundColor: isActive ? `${agent.color}22` : 'rgba(15, 23, 42, 0.8)',
+      }}
     >
-      {/* Header row */}
-      <div className="flex items-center gap-1.5 mb-1.5">
-        <span className="text-xl leading-none">{agent.icon}</span>
-        <div className="min-w-0">
-          <p className="text-xs font-black truncate leading-tight"
-            style={{ color: isActive ? agent.color : '#475569' }}>
-            {agent.label}
-          </p>
-          <p className="text-xs leading-tight"
-            style={{ color: isActive ? agent.color + 'bb' : '#334155' }}>
-            {agent.role}
-          </p>
-        </div>
-      </div>
-
-      {/* Status badge */}
-      <div className="flex items-center gap-1.5 mt-auto">
-        {isActive ? (
-          <>
-            <span className="w-1.5 h-1.5 rounded-full flex-shrink-0 animate-pulse"
-              style={{ background: agent.color }}/>
-            <span className="text-xs font-bold tracking-wide" style={{ color: agent.color }}>
-              ACTIVE
-            </span>
-          </>
-        ) : (
-          <span className="text-xs text-slate-700 tracking-wide">STANDBY</span>
-        )}
-      </div>
-
-      {/* Live task snippet */}
-      <AnimatePresence>
-        {isActive && taskSnippet && (
-          <motion.div initial={{ opacity:0, height:0 }} animate={{ opacity:1, height:'auto' }}
-            exit={{ opacity:0, height:0 }} transition={{ duration:0.3 }}
-            className="mt-1.5 px-1.5 py-1 rounded-md text-xs font-mono leading-snug overflow-hidden"
-            style={{ background:'rgba(0,0,0,0.4)', color: agent.color + 'cc' }}>
-            {taskSnippet.slice(0, 60)}{taskSnippet.length > 60 ? '…' : ''}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <span className="text-xl mb-0.5" style={{ filter: isActive ? `drop-shadow(0 0 8px ${agent.color}aa)` : 'none' }}>
+        {agent.icon}
+      </span>
+      <p className="text-[10px] font-black tracking-tighter" style={{ color: isActive ? agent.color : '#475569' }}>
+        {agent.label}
+      </p>
+      {isActive && (
+        <motion.div
+          layoutId="active-ring"
+          className="absolute -inset-1 border-2 border-dashed rounded-2xl"
+          style={{ borderColor: agent.color }}
+          animate={{ rotate: 360 }}
+          transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
+        />
+      )}
     </motion.div>
   )
 }
 
-/* Orchestrator center card */
-function OrchestratorCore({ isActive }) {
+/* Orchestrator Neural Core */
+function OrchestratorCore({ isActive, activeAgentId }) {
+  const activeAgent = MESH_AGENTS.find(a => a.id === activeAgentId)
+  const coreColor = activeAgent ? activeAgent.color : '#3b82f6'
+
   return (
-    <motion.div
-      animate={{
-        boxShadow: isActive
-          ? '0 0 30px rgba(59,130,246,0.55), 0 0 60px rgba(59,130,246,0.22)'
-          : '0 0 12px rgba(59,130,246,0.18)',
-      }}
-      className="rounded-xl border-2 border-blue-600 bg-slate-950 flex flex-col items-center justify-center relative overflow-hidden z-10"
-      style={{ gridColumn:2, gridRow:2 }}
-      role="status" aria-label={`Orchestrator — ${isActive ? 'dispatching' : 'ready'}`}
-    >
-      {/* Rotating outer ring */}
-      <div className="absolute inset-2 rounded-full border border-blue-800/40 pointer-events-none"
-        style={{ animation:'spin 10s linear infinite' }}/>
+    <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
+      <motion.div
+        animate={{
+          scale: isActive ? [1, 1.05, 1] : 1,
+          boxShadow: isActive
+            ? `0 0 40px ${coreColor}66, 0 0 80px ${coreColor}33`
+            : '0 0 20px rgba(59,130,246,0.2)',
+        }}
+        transition={{ duration: 2, repeat: Infinity }}
+        className="w-24 h-24 rounded-full border-4 flex flex-col items-center justify-center bg-slate-950 relative overflow-hidden backdrop-blur-xl"
+        style={{ borderColor: coreColor }}
+      >
+        <motion.div
+          animate={{ rotate: 360 }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
+          className="absolute inset-1 rounded-full border border-blue-500/20 border-t-blue-500/60"
+        />
+        <motion.div
+          animate={{ rotate: -360 }}
+          transition={{ duration: 12, repeat: Infinity, ease: 'linear' }}
+          className="absolute inset-3 rounded-full border border-blue-400/10 border-b-blue-400/40"
+        />
 
-      <span className="text-2xl mb-0.5">🧠</span>
-      <p className="text-xs font-black text-blue-400 tracking-widest">ORCHESTRATOR</p>
-      <p className="text-xs text-blue-700">AI CORE</p>
+        <div className="relative z-10 flex flex-col items-center">
+          <span className="text-3xl mb-1 filter drop-shadow-md">🧠</span>
+          <p className="text-[10px] font-black text-white tracking-[0.2em] leading-none uppercase">Orch</p>
+          <p className="text-[8px] text-blue-400 font-bold opacity-80 mt-1">HUB</p>
+        </div>
 
-      <AnimatePresence>
-        {isActive && (
-          <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} exit={{ opacity:0 }}
-            className="absolute bottom-1.5 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse"/>
-            <span className="text-xs text-blue-400 font-bold">DISPATCHING</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
+        <motion.div
+          animate={{ opacity: isActive ? [0.1, 0.4, 0.1] : 0.05 }}
+          transition={{ duration: 1.5, repeat: Infinity }}
+          className="absolute inset-0 rounded-full bg-blue-500 blur-2xl"
+        />
+      </motion.div>
+    </div>
   )
 }
 
 /* The full mesh component */
-function OrchestratorViz({ activeAgent, stepIndex }) {
-  const currentStep = stepIndex > 0 ? SIMULATION_STEPS[stepIndex - 1] : null
+function OrchestratorViz({ activeAgent, stepIndex, scenarioSteps }) {
   const isOrch = activeAgent === 'orchestrator'
 
-  // Strip the [AGENT]: prefix from the task text for display
-  const rawTask  = currentStep?.text ?? ''
-  const taskText = rawTask.replace(/^\[.*?\]:\s*/, '')
-
   return (
-    <div className="w-full h-full flex flex-col gap-1.5">
-      <p className="text-xs font-semibold text-blue-400 tracking-widest uppercase text-center shrink-0">
-        Orchestrator Control Mesh
+    <div className="w-full h-full flex flex-col">
+      <p className="text-xs font-black text-blue-400 tracking-[0.3em] uppercase text-center py-4 drop-shadow-sm">
+        NEURAL CONTROL MESH
       </p>
 
-      {/* 3×3 grid container, relative so SVG overlay can be absolute */}
-      <div className="relative flex-1 min-h-0">
-        {/* ── SVG connection layer (behind cards) ── */}
-        <svg className="absolute inset-0 w-full h-full pointer-events-none"
-          viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <filter id="plf">
-              <feGaussianBlur stdDeviation="0.4" result="b"/>
-              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-            </filter>
-          </defs>
+      <div className="relative flex-1 min-h-0 mx-4 mb-4 bg-slate-950/20 rounded-3xl border border-slate-800/50 overflow-hidden">
+        <div className="absolute inset-0 opacity-10 pointer-events-none"
+          style={{ backgroundImage: 'radial-gradient(#3b82f6 1px, transparent 1px)', backgroundSize: '24px 24px' }}
+        />
 
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100">
           {MESH_AGENTS.map(a => {
-            // Cell center in 0-100 coordinate space (3 equal columns/rows)
-            const x2 = (a.gridCol * 2 + 1) * (100 / 6)  // 16.7 | 83.3
-            const y2 = (a.gridRow * 2 + 1) * (100 / 6)  // 16.7 | 83.3
+            const x2 = 50 + 38 * Math.cos((a.angle * Math.PI) / 180)
+            const y2 = 50 + 38 * Math.sin((a.angle * Math.PI) / 180)
             const isActive = activeAgent === a.id
-            const lit = isActive || isOrch
+            const showFlow = isOrch || isActive
 
             return (
-              <g key={`c-${a.id}`}>
+              <g key={`flow-${a.id}`}>
                 <line
                   x1="50" y1="50" x2={x2} y2={y2}
-                  stroke={lit ? a.color : '#1e3a5f'}
-                  strokeWidth={isActive ? 0.5 : 0.2}
-                  strokeDasharray={isActive ? '' : '1.5 1.5'}
-                  opacity={lit ? 0.9 : 0.2}
-                  vectorEffect="non-scaling-stroke"
+                  stroke={isActive ? a.color : '#1e3a5f'}
+                  strokeWidth={isActive ? 1.5 : 0.5}
+                  strokeDasharray={isActive ? '' : '2 2'}
+                  opacity={showFlow ? 0.6 : 0.2}
+                  style={{ transition: 'all 0.6s' }}
                 />
-                {/* Animated data packet */}
-                {lit && (
-                  <circle r="1" fill={a.color} opacity="0.9" filter="url(#plf)">
+
+                {showFlow && (
+                  <circle r="1" fill={isActive ? 'white' : a.color}>
                     <animateMotion
-                      dur={isActive ? '1.4s' : '2.2s'}
+                      dur={isActive ? "1.2s" : "2.4s"}
                       repeatCount="indefinite"
-                      begin={`${a.gridCol * 0.3}s`}
-                      path={`M 50,50 L ${x2},${y2}`}
+                      path={`M 50 50 L ${x2} ${y2}`}
+                    />
+                  </circle>
+                )}
+                {showFlow && (
+                  <circle r="0.8" fill="white" opacity="0.8">
+                    <animateMotion
+                      dur={isActive ? "1.2s" : "2.4s"}
+                      begin="0.6s"
+                      repeatCount="indefinite"
+                      path={`M 50 50 L ${x2} ${y2}`}
                     />
                   </circle>
                 )}
@@ -227,42 +250,18 @@ function OrchestratorViz({ activeAgent, stepIndex }) {
           })}
         </svg>
 
-        {/* ── 3×3 HTML grid ── */}
-        <div className="absolute inset-0 grid gap-2 p-1"
-          style={{ gridTemplateColumns:'1fr 1fr 1fr', gridTemplateRows:'1fr 1fr 1fr' }}>
+        <OrchestratorCore isActive={isOrch} activeAgentId={activeAgent} />
 
-          {MESH_AGENTS.map(a => (
-            <AgentMeshCard
-              key={a.id}
-              agent={a}
-              isActive={activeAgent === a.id}
-              taskSnippet={activeAgent === a.id ? taskText : null}
-            />
-          ))}
-
-          {/* Empty cells: (2,1), (1,3), (3,2) and center */}
-          <div style={{ gridColumn:2, gridRow:1 }}/>
-          <div style={{ gridColumn:1, gridRow:2 }}/>
-          <div style={{ gridColumn:3, gridRow:2 }}/>
-
-          {/* Orchestrator at grid center (col 2, row 2) */}
-          <OrchestratorCore isActive={isOrch}/>
-          <div style={{ gridColumn:2, gridRow:3 }}/>
-        </div>
+        {MESH_AGENTS.map(a => (
+          <AgentMeshNode key={a.id} agent={a} isActive={activeAgent === a.id} />
+        ))}
       </div>
 
-      {/* Current step summary bar */}
-      {currentStep && (
-        <motion.div key={stepIndex} initial={{ opacity:0, y:4 }} animate={{ opacity:1, y:0 }}
-          className="shrink-0 px-3 py-1.5 rounded-lg border text-xs font-mono truncate"
-          style={{
-            borderColor: (AGENT_META[activeAgent]?.color ?? '#334155') + '40',
-            color: AGENT_META[activeAgent]?.color ?? '#64748b',
-            background: (AGENT_META[activeAgent]?.bg ?? 'transparent'),
-          }}>
-          {currentStep.text}
-        </motion.div>
-      )}
+      <div className="px-6 pb-4 flex justify-between items-center text-[10px] font-bold tracking-widest text-slate-500 uppercase">
+        <span>● Synchronized</span>
+        <span className="text-blue-500/60 animate-pulse">LITE AGENT OS — V4.0</span>
+        <span>● Encrypted</span>
+      </div>
     </div>
   )
 }
@@ -270,31 +269,31 @@ function OrchestratorViz({ activeAgent, stepIndex }) {
 /* ─── Phase Progress Bar ──────────────────────────────────────────── */
 function PhaseProgressBar({ currentPhase, phaseProgress }) {
   const phases = [
-    { key:'planning',   label:'Planning',   icon:'⚙' },
-    { key:'execution',  label:'Execution',  icon:'</>' },
-    { key:'validation', label:'Validation', icon:'✓' },
+    { key: 'planning', label: 'Planning', icon: '⚙' },
+    { key: 'execution', label: 'Execution', icon: '</>' },
+    { key: 'validation', label: 'Validation', icon: '✓' },
   ]
   return (
     <div className="bg-slate-900 rounded-xl border border-slate-700/80 p-4">
       <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-3">V-Model Phase Progress</p>
       <div className="flex items-end gap-2">
         {phases.map((ph, i) => {
-          const pct    = phaseProgress[ph.key] || 0
-          const done   = pct >= 100
+          const pct = phaseProgress[ph.key] || 0
+          const done = pct >= 100
           const active = currentPhase === ph.key && pct > 0 && pct < 100
           return (
             <div key={ph.key} className="flex items-center gap-2 flex-1">
               <div className="flex-1 min-w-0">
-                <div className={`flex items-center gap-1 mb-1.5 ${done?'text-green-400':active?'text-blue-400':'text-slate-600'}`}>
+                <div className={`flex items-center gap-1 mb-1.5 ${done ? 'text-green-400' : active ? 'text-blue-400' : 'text-slate-600'}`}>
                   <span className="text-sm">{ph.icon}</span>
                   <span className="text-xs font-bold truncate">{ph.label}</span>
-                  {done   && <span className="text-xs ml-auto">✓</span>}
+                  {done && <span className="text-xs ml-auto">✓</span>}
                   {active && <span className="text-xs ml-auto animate-pulse">▶</span>}
                 </div>
                 <div className="h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/50">
                   <motion.div
-                    className={`h-full rounded-full ${done?'bg-green-500':'bg-gradient-to-r from-blue-600 to-blue-400'}`}
-                    animate={{ width:`${pct}%` }} transition={{ duration:0.5, ease:'easeOut' }}/>
+                    className={`h-full rounded-full ${done ? 'bg-green-500' : 'bg-gradient-to-r from-blue-600 to-blue-400'}`}
+                    animate={{ width: `${pct}%` }} transition={{ duration: 0.5, ease: 'easeOut' }} />
                 </div>
                 <div className="text-right text-xs text-slate-600 mt-0.5">{pct}%</div>
               </div>
@@ -308,177 +307,260 @@ function PhaseProgressBar({ currentPhase, phaseProgress }) {
 }
 
 /* ─── Requirement Visualization ──────────────────────────────────── */
-function RequirementViz({ stepIndex }) {
-  const hasGap = stepIndex >= 2
-  const hasReq = stepIndex >= 3
-  const rows = [
-    'R-LGT-001  Headlamp ON/OFF Control.......',
-    'R-LGT-002  DRL Activation Logic.........',
-    'R-LGT-003  Low Beam Intensity Control...',
-    'R-LGT-004  High Beam Override...........',
-    'R-LGT-005  [MISSING — ACL Feature].....',
-    'R-LGT-006  Ambient Light Sensor.......',
+function RequirementViz({ stepIndex, scenarioId }) {
+  const isScenario2 = scenarioId === 'scenario2'
+
+  // Scenario 1 Logic
+  const hasGapS1 = !isScenario2 && stepIndex >= 3
+  const hasReqS1 = !isScenario2 && stepIndex >= 4
+
+  // Scenario 2 Logic
+  const parsedSTS = isScenario2 && stepIndex >= 2
+  const showDOORS = isScenario2 && stepIndex >= 4
+  const showASIL = isScenario2 && stepIndex >= 5
+
+  const s1Rows = [
+    'R-LGT-THERM-001  Sensor Calibration.....',
+    'R-LGT-THERM-002  Fault Logging..........',
+    'R-LGT-THERM-003  max_junction_temp=125C.',
+    'R-LGT-THERM-004  Hysteresis Logic.......',
+    'R-LGT-THERM-005  Diagnostic DTCs.........',
   ]
+
+  const s2Rows = [
+    'SR-EVO-001  Matrix Beam Control.......',
+    'SR-EVO-002  LIN Communication Stack...',
+    'SR-EVO-003  Thermal Monitoring (ASIL-B)',
+    'SR-EVO-004  LED Fault Detect (ASIL-B)..',
+    'SR-EVO-005  Overvoltage Cutoff (ASIL-B)',
+    'SR-EVO-006  LIN Timeout Guard (ASIL-B).',
+  ]
+
   return (
     <div className="w-full h-full flex flex-col gap-3">
-      <p className="text-xs font-semibold text-purple-400 tracking-widest uppercase text-center">Requirement Agent — Codebeamer ↔ DOORS</p>
+      <p className="text-xs font-semibold text-purple-400 tracking-widest uppercase text-center">
+        Requirement Agent — {isScenario2 ? 'STS ↔ DOORS' : 'ECR ↔ DOORS Impact'}
+      </p>
       <div className="flex gap-3 flex-1 min-h-0">
         <div className="flex-1 bg-slate-950 rounded-lg border border-slate-700 p-3 relative overflow-hidden">
           <div className="flex items-center gap-1.5 mb-2">
-            <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"/>
-            <span className="text-xs text-slate-400">Codebeamer — EU-Lighting-2025</span>
+            <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+            <span className="text-xs text-slate-400">
+              {isScenario2 ? 'Customer STS v1.0 (Stellantis)' : 'DOORS Baseline HL-A8-v4.2'}
+            </span>
           </div>
           <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-blue-400/70 to-transparent animate-scan-down"/>
+            <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-blue-400/70 to-transparent animate-scan-down" />
           </div>
-          {rows.map((r, i) => (
-            <div key={i} className={`font-mono text-xs py-0.5 px-1.5 rounded mb-0.5 transition-all duration-700 ${
-              i===4 && hasGap ? 'bg-red-900/40 text-red-400 border border-red-700/40' : 'text-slate-500'
-            }`}>
-              {r}
-              {i===4 && hasGap && <span className="ml-2 font-bold text-red-300">← GAP</span>}
+          {(isScenario2 ? s2Rows : s1Rows).map((r, i) => {
+            const isAffected = !isScenario2 && i === 2 && hasGapS1
+            const isASIL = isScenario2 && r.includes('ASIL-B')
+            return (
+              <div key={i} className={`font-mono text-[10px] py-0.5 px-1.5 rounded mb-0.5 transition-all duration-700 ${isAffected ? 'bg-amber-900/40 text-amber-400 border border-amber-700/40' :
+                (isASIL && showASIL) ? 'bg-red-900/20 text-red-400 border border-red-900/40' : 'text-slate-500'
+                }`}>
+                {r}
+                {isAffected && <span className="ml-2 font-bold text-amber-300">← IMPACT</span>}
+                {isASIL && showASIL && <span className="ml-2 font-bold text-red-500 underline">ASIL-B</span>}
+              </div>
+            )
+          })}
+          {isScenario2 && !parsedSTS && (
+            <div className="absolute inset-0 flex items-center justify-center bg-slate-950/80">
+              <span className="text-xs text-slate-500 animate-pulse font-mono">PARSING STS...</span>
             </div>
-          ))}
+          )}
         </div>
-        {hasReq && (
-          <motion.div initial={{ opacity:0, x:20 }} animate={{ opacity:1, x:0 }}
+
+        {(hasReqS1 || showDOORS) && (
+          <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
             className="flex-1 bg-slate-950 rounded-lg border border-purple-700/50 p-3">
             <div className="flex items-center gap-1.5 mb-2">
-              <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse"/>
-              <span className="text-xs text-purple-400">DOORS — New Requirement</span>
+              <span className="w-2 h-2 rounded-full bg-purple-500 animate-pulse" />
+              <span className="text-xs text-purple-400">DOORS — {isScenario2 ? 'Derived SWRS' : 'Updated Req'}</span>
             </div>
-            <div className="bg-green-900/20 border border-green-700/40 rounded-lg p-2.5">
-              <p className="text-xs font-bold text-green-400">R-LGT-ACL-001  ✓  NEW</p>
-              <p className="text-xs text-green-300 mt-1.5 leading-relaxed">
-                The HCU shall activate Dynamic Beam Angle adjustment when steering angle exceeds 15° and vehicle speed {'>'} 10 km/h.
+            <div className={`${isScenario2 ? 'bg-blue-900/10 border-blue-700/40' : 'bg-green-900/20 border-green-700/40'} rounded-lg p-2.5`}>
+              <p className={`text-[10px] font-bold ${isScenario2 ? 'text-blue-400' : 'text-green-400'}`}>
+                {isScenario2 ? 'SWRS-EVO-001..028' : 'R-LGT-THERM-003 v2.0'} ✓
+              </p>
+              <p className="text-[10px] text-slate-300 mt-1.5 leading-relaxed">
+                {isScenario2
+                  ? '28 Software Requirements derived. ASIL-B safety goals linked to fault detection and thermal mitigation.'
+                  : 'The thermal shutdown protection shall trigger at a junction temperature of 110°C (down from 125°C).'}
               </p>
               <div className="mt-2 space-y-0.5">
-                <p className="text-xs text-slate-500">Linked: ECR #LGT-0012</p>
-                <p className="text-xs text-slate-500">Status: Approved | Ver 1.0</p>
+                <p className="text-[10px] text-slate-500">Linked: {isScenario2 ? 'STS v1.0' : 'ECR #LGT-0089'}</p>
+                <p className="text-[10px] text-slate-500">Status: {isScenario2 ? 'Drafting' : 'Approved'}</p>
               </div>
             </div>
-            <motion.div initial={{ scale:2, opacity:0, rotate:-15 }}
-              animate={{ scale:1, opacity:1, rotate:0 }}
-              transition={{ delay:.5, type:'spring', damping:8 }}
-              className="mt-2 text-center text-green-400 font-black text-lg"
-              style={{ textShadow:'0 0 12px rgba(74,222,128,.8)' }}>
-              CREATED ✓
-            </motion.div>
           </motion.div>
         )}
       </div>
-      <p className="text-center text-xs text-slate-600 font-mono">ECR #LGT-0012 — Adaptive Cornering Light</p>
+      <p className="text-center text-[10px] text-slate-600 font-mono italic">
+        {isScenario2 ? 'Greenfield Project EVO-2026' : 'ECR #LGT-0089 — Thermal recalibration'}
+      </p>
     </div>
   )
 }
 
 /* ─── Architecture Visualization ─────────────────────────────────── */
-function ArchitectureViz({ stepIndex }) {
+function ArchitectureViz({ stepIndex, scenarioId }) {
+  const isScenario2 = scenarioId === 'scenario2'
   const [popup, setPopup] = useState(false)
-  const active = stepIndex >= 5
+  const active = stepIndex >= (isScenario2 ? 8 : 5)
+
+  // Scenario 2 specific states
+  const show3SWCs = isScenario2 && stepIndex >= 8
+
   return (
     <div className="w-full h-full flex flex-col gap-2 relative">
-      <p className="text-xs font-semibold text-amber-400 tracking-widest uppercase text-center">Architecture Agent — HCU Design (Catiamagic)</p>
-      <svg viewBox="0 0 530 295" className="w-full flex-1" aria-label="HCU component diagram">
-        <defs>
-          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b"/>
-          </marker>
-          <filter id="gf2"><feGaussianBlur stdDeviation="2.5" result="b"/>
-            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-          </filter>
-        </defs>
-        <rect x="8" y="100" width="112" height="50" rx="6" fill="#0f172a" stroke="#334155" strokeWidth="1.5"/>
-        <text x="64" y="123" textAnchor="middle" fill="#64748b" fontSize="9" fontWeight="bold">Steering Angle</text>
-        <text x="64" y="137" textAnchor="middle" fill="#64748b" fontSize="9">Sensor</text>
-        {active && <>
-          <line x1="120" y1="125" x2="162" y2="125" stroke="#f59e0b" strokeWidth="2" markerEnd="url(#arr)"/>
-          <circle r="5" fill="#f59e0b" filter="url(#gf2)" opacity=".9">
-            <animateMotion dur="1.4s" repeatCount="indefinite" path="M 120,125 L 160,125"/>
-          </circle>
-          <text x="140" y="117" textAnchor="middle" fill="#f59e0b" fontSize="7">steer_angle</text>
-        </>}
-        <rect x="168" y="14" width="348" height="268" rx="8" fill="#0a1628" stroke="#1e3a5f" strokeWidth="2"/>
-        <text x="342" y="36" textAnchor="middle" fill="#334155" fontSize="10" fontWeight="bold" letterSpacing="2">HEADLAMP CONTROL UNIT (HCU)</text>
-        <rect x="182" y="48" width="320" height="94" rx="6"
-          fill={active ? 'rgba(245,158,11,.08)' : '#111827'}
-          stroke={active ? '#f59e0b' : '#1e3a5f'} strokeWidth={active ? 2 : 1}
-          filter={active ? 'url(#gf2)' : undefined}
-          style={{ cursor: active ? 'pointer' : 'default' }}
-          onClick={active ? () => setPopup(v => !v) : undefined}
-          tabIndex={active ? 0 : -1} role={active ? 'button' : undefined}
-          aria-label="Beam Actuator Control SWC — click for impact"
-          onKeyDown={e => e.key==='Enter' && active && setPopup(v => !v)}/>
-        <text x="342" y="72" textAnchor="middle" fill={active ? '#f59e0b' : '#475569'} fontSize="10" fontWeight="bold">⬡ Beam Actuator Control SWC</text>
-        <text x="342" y="88" textAnchor="middle" fill="#475569" fontSize="8">ACL_Logic()  ·  BeamAngle_Set()  ·  SteeringInput_Process()</text>
-        {active && <>
-          <text x="342" y="108" textAnchor="middle" fill="#f59e0b" fontSize="8">Pattern: SteeringAngleDriven_v2.0  ← ACTIVE UPDATE</text>
-          <text x="342" y="124" textAnchor="middle" fill="#64748b" fontSize="7" fontStyle="italic">Click for impact details</text>
-        </>}
-        <rect x="182" y="157" width="144" height="55" rx="5" fill="#0f172a" stroke="#1e3a5f" strokeWidth="1"/>
-        <text x="254" y="181" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="bold">LIN Driver</text>
-        <text x="254" y="196" textAnchor="middle" fill="#334155" fontSize="8">LIN_Stack_v2.0</text>
-        <rect x="358" y="157" width="144" height="55" rx="5" fill="#0f172a" stroke="#1e3a5f" strokeWidth="1"/>
-        <text x="430" y="181" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="bold">Sensor Interface</text>
-        <text x="430" y="196" textAnchor="middle" fill="#334155" fontSize="8">SensIF_v1.2</text>
-        <line x1="342" y1="142" x2="254" y2="157" stroke="#1e3a5f" strokeWidth="1" strokeDasharray="3 2"/>
-        <line x1="342" y1="142" x2="430" y2="157" stroke="#1e3a5f" strokeWidth="1" strokeDasharray="3 2"/>
-      </svg>
-      <AnimatePresence>
-        {popup && (
-          <motion.div initial={{ opacity:0, scale:.9 }} animate={{ opacity:1, scale:1 }} exit={{ opacity:0, scale:.9 }}
-            className="absolute top-10 right-2 z-20 bg-slate-800 border border-amber-500/60 rounded-xl p-3 w-60 shadow-2xl">
-            <button onClick={() => setPopup(false)} className="absolute top-2 right-2 text-slate-400 hover:text-white text-xs">✕</button>
-            <p className="text-xs font-bold text-amber-400 mb-1.5">Beam Actuator Control SWC</p>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              <span className="text-red-400 font-bold">Impact: High</span><br/>
-              Adapting 'SteeringAngleDriven_v2.0' pattern. New input: steering_angle via SensIF.
-            </p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <p className="text-center text-xs text-slate-600">Click "Beam Actuator Control SWC" for impact analysis</p>
+      <p className="text-xs font-semibold text-amber-400 tracking-widest uppercase text-center">
+        Arch Agent — {isScenario2 ? 'EVO-2026 HCU Architecture' : 'HCU Design Update'}
+      </p>
+
+      <div className="flex-1 min-h-0 bg-slate-950/40 rounded-lg border border-slate-800 p-2 relative">
+        <svg viewBox="0 0 530 295" className="w-full h-full" aria-label="HCU component diagram">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b" />
+            </marker>
+            <filter id="gf2"><feGaussianBlur stdDeviation="2.5" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+
+          {/* Main HCU Block */}
+          <rect x="50" y="10" width="430" height="275" rx="12" fill="#0a1628" stroke="#1e3a5f" strokeWidth="2" />
+          <text x="265" y="30" textAnchor="middle" fill="#334155" fontSize="10" fontWeight="bold" letterSpacing="2">
+            HEADLAMP CONTROL UNIT (HCU)
+          </text>
+
+          {!show3SWCs ? (
+            /* Single SWC Layout (Scenario 1 or Early S2) */
+            <g>
+              <rect x="105" y="60" width="320" height="100" rx="8"
+                fill={active ? 'rgba(245,158,11,.08)' : '#111827'}
+                stroke={active ? '#f59e0b' : '#1e3a5f'} strokeWidth={active ? 2 : 1}
+                filter={active ? 'url(#gf2)' : undefined}
+                className="cursor-pointer"
+                onClick={() => active && setPopup(!popup)}
+              />
+              <text x="265" y="95" textAnchor="middle" fill={active ? '#f59e0b' : '#475569'} fontSize="11" fontWeight="bold">
+                ⬡ {isScenario2 ? 'SystemControl_SWC' : 'ThermalProtection_SWC'}
+              </text>
+              <text x="265" y="115" textAnchor="middle" fill="#475569" fontSize="9">
+                {isScenario2 ? 'InitLogic() · ModeMgmt()' : 'MonitorTemp() · Shutdown()'}
+              </text>
+              {active && (
+                <text x="265" y="140" textAnchor="middle" fill="#f59e0b" fontSize="8" fontStyle="italic">
+                  Click for {isScenario2 ? 'Architecture' : 'Impact'} Details
+                </text>
+              )}
+            </g>
+          ) : (
+            /* Triple SWC Layout (Scenario 2 Execution) */
+            <g>
+              {/* MatrixLED_Control_SWC */}
+              <rect x="70" y="60" width="120" height="80" rx="6" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" strokeWidth="2" />
+              <text x="130" y="90" textAnchor="middle" fill="#38bdf8" fontSize="9" fontWeight="bold">MatrixLED</text>
+              <text x="130" y="105" textAnchor="middle" fill="#1e3a5f" fontSize="7">Control_SWC</text>
+
+              {/* ThermalProtection_SWC */}
+              <rect x="205" y="60" width="120" height="80" rx="6" fill="rgba(245,158,11,0.1)" stroke="#f59e0b" strokeWidth="2" />
+              <text x="265" y="90" textAnchor="middle" fill="#f59e0b" fontSize="9" fontWeight="bold">Thermal</text>
+              <text x="265" y="105" textAnchor="middle" fill="#1e3a5f" fontSize="7">Protection_SWC</text>
+
+              {/* LIN_Comm_SWC */}
+              <rect x="340" y="60" width="120" height="80" rx="6" fill="rgba(74,222,128,0.1)" stroke="#4ade80" strokeWidth="2" />
+              <text x="400" y="90" textAnchor="middle" fill="#4ade80" fontSize="9" fontWeight="bold">LIN_Comm</text>
+              <text x="400" y="105" textAnchor="middle" fill="#1e3a5f" fontSize="7">Driver_SWC</text>
+
+              {/* Connections */}
+              <path d="M 130 140 L 130 180 L 400 180 L 400 140" fill="none" stroke="#1e3a5f" strokeWidth="1" strokeDasharray="4 2" />
+              <path d="M 265 140 L 265 180" fill="none" stroke="#1e3a5f" strokeWidth="1" strokeDasharray="4 2" />
+              <circle cx="265" cy="180" r="3" fill="#1e3a5f" />
+              <text x="265" y="200" textAnchor="middle" fill="#334155" fontSize="8">Internal Signal Router</text>
+            </g>
+          )}
+
+          {/* Infrastructure layers */}
+          <rect x="70" y="220" width="390" height="40" rx="4" fill="#0f172a" stroke="#1e3a5f" strokeWidth="1" />
+          <text x="265" y="245" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="bold">RTE / AUTOSAR BSW</text>
+        </svg>
+
+        <AnimatePresence>
+          {popup && (
+            <motion.div initial={{ opacity: 0, scale: .9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: .9 }}
+              className="absolute top-10 right-2 z-20 bg-slate-800 border border-amber-500/60 rounded-xl p-3 w-60 shadow-2xl">
+              <button onClick={() => setPopup(false)} className="absolute top-2 right-2 text-slate-400 hover:text-white text-xs">✕</button>
+              <p className="text-xs font-bold text-amber-400 mb-1.5">{isScenario2 ? 'HCU Topology' : 'ThermalProtection_SWC'}</p>
+              <p className="text-[10px] text-slate-300 leading-relaxed">
+                {isScenario2
+                  ? 'Allocating SWCs to multicore partition. Matrix logic assigned to Core 1 (ASIL-B lockstep).'
+                  : 'Updating calibration parameter: THERM_MAX_TEMP_C. No structural changes needed.'}
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+      <p className="text-center text-[10px] text-slate-600 italic">
+        {isScenario2 ? 'Complex 3-SWC Distributed Architecture' : 'Focused Parameter Update on Single SWC'}
+      </p>
     </div>
   )
 }
 
 /* ─── Test Visualization ─────────────────────────────────────────── */
-function TestViz({ stepIndex }) {
-  const tubes = [
-    { id:'TC-001', label:'SteerAngle\nThreshold',  fill:stepIndex>=8  },
-    { id:'TC-002', label:'Beam\nTransition',        fill:stepIndex>=8  },
-    { id:'TC-003', label:'Speed\n>10 km/h',         fill:stepIndex>=9  },
-    { id:'TC-004', label:'Edge\nCases',             fill:stepIndex>=9  },
-    { id:'TC-005', label:'Integration\nTest',       fill:stepIndex>=15 },
-    { id:'TC-006', label:'System\nValidation',      fill:stepIndex>=15 },
+function TestViz({ stepIndex, scenarioId }) {
+  const isScenario2 = scenarioId === 'scenario2'
+
+  const tubes = isScenario2 ? [
+    { id: 'UT-1', label: 'Unit Tests\nMatrixLED', fill: stepIndex >= 16 },
+    { id: 'UT-2', label: 'Unit Tests\nThermal', fill: stepIndex >= 16 },
+    { id: 'UT-3', label: 'Unit Tests\nLIN_Comm', fill: stepIndex >= 16 },
+    { id: 'IT-1', label: 'Integration\nSignals', fill: stepIndex >= 17 },
+    { id: 'MC-1', label: 'MC/DC\nASIL-B', fill: stepIndex >= 17 },
+    { id: 'SV-1', label: 'System\nValidation', fill: stepIndex >= 17 },
+  ] : [
+    { id: 'TC-1', label: 'Threshold\nUpdate', fill: stepIndex >= 11 },
+    { id: 'TC-2', label: 'Hysteresis\nCheck', fill: stepIndex >= 11 },
+    { id: 'TC-3', label: 'Regression\nBeamAct', fill: stepIndex >= 11 },
+    { id: 'TC-4', label: 'Regression\nFault', fill: stepIndex >= 11 },
   ]
-  const showCov  = stepIndex >= 16
-  const showPass = stepIndex >= 17
+
+  const showCov = stepIndex >= (isScenario2 ? 16 : 12)
+  const showPass = stepIndex >= (isScenario2 ? 17 : 12)
+  const covValue = isScenario2 ? '96%' : '96%'
+
   return (
     <div className="w-full h-full flex flex-col gap-3">
-      <p className="text-xs font-semibold text-green-400 tracking-widest uppercase text-center">Test Agent — Robot Framework</p>
-      <p className="text-xs text-slate-500 text-center font-mono">TS-ACL-001_SteeringActuator.robot</p>
+      <p className="text-xs font-semibold text-green-400 tracking-widest uppercase text-center">Test Agent — VectorCast</p>
+      <p className="text-[10px] text-slate-500 text-center font-mono">
+        {isScenario2 ? 'EVO-2026 Regression Suite' : 'TS-THERM-001 Threshold Recalibration'}
+      </p>
       <div className="flex-1 flex items-center justify-center">
-        <div className="grid grid-cols-3 gap-5">
+        <div className={`grid ${isScenario2 ? 'grid-cols-3' : 'grid-cols-4'} gap-4`}>
           {tubes.map((t, i) => (
-            <div key={t.id} className="flex flex-col items-center gap-1.5">
-              <div className="relative w-12 h-20 border-2 border-green-800/60 rounded-b-full overflow-hidden bg-slate-950"
-                style={{ borderTopStyle:'none' }}>
+            <div key={t.id} className="flex flex-col items-center gap-1.5 min-w-[60px]">
+              <div className="relative w-10 h-16 border-2 border-green-800/60 rounded-b-full overflow-hidden bg-slate-950"
+                style={{ borderTopStyle: 'none' }}>
                 {t.fill && (
-                  <motion.div initial={{ height:0 }} animate={{ height:'100%' }}
-                    transition={{ duration:1, delay:i*.15 }}
+                  <motion.div initial={{ height: 0 }} animate={{ height: '100%' }}
+                    transition={{ duration: 1, delay: i * .1 }}
                     className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-green-700 to-green-400"
-                    style={{ opacity:.85 }}/>
+                    style={{ opacity: .85 }} />
                 )}
                 {t.fill && showPass && (
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-white text-base font-black drop-shadow">✓</span>
+                    <span className="text-white text-sm font-black drop-shadow">✓</span>
                   </div>
                 )}
               </div>
-              <p className="text-center font-mono text-xs text-slate-500 whitespace-pre-line leading-tight">{t.label}</p>
-              <span className={`text-xs font-bold ${t.fill?'text-green-400':'text-slate-700'}`}>
-                {t.fill ? (showPass?'PASS':'FILLED') : 'PENDING'}
+              <p className="text-center font-mono text-[9px] text-slate-500 whitespace-pre-line leading-tight h-5">
+                {t.label}
+              </p>
+              <span className={`text-[9px] font-bold ${t.fill ? 'text-green-400' : 'text-slate-700'}`}>
+                {t.fill ? (showPass ? 'PASS' : 'TESTING') : 'PENDING'}
               </span>
             </div>
           ))}
@@ -486,17 +568,17 @@ function TestViz({ stepIndex }) {
       </div>
       <div className="flex items-center justify-center gap-8">
         {showCov && (
-          <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} className="text-center">
-            <p className="text-3xl font-black text-green-400" style={{ textShadow:'0 0 15px rgba(74,222,128,.7)' }}>98%</p>
-            <p className="text-xs text-slate-400">VectorCast Coverage</p>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center">
+            <p className="text-2xl font-black text-green-400" style={{ textShadow: '0 0 15px rgba(74,222,128,.7)' }}>{covValue}</p>
+            <p className="text-[10px] text-slate-400 uppercase tracking-widest">Coverage</p>
           </motion.div>
         )}
         {showPass && (
-          <motion.div initial={{ scale:3, opacity:0, rotate:-20 }} animate={{ scale:1, opacity:1, rotate:8 }}
-            transition={{ type:'spring', damping:8, stiffness:200 }}
-            className="px-5 py-2 border-4 border-green-500 rounded-lg font-black text-xl text-green-400"
-            style={{ textShadow:'0 0 12px rgba(74,222,128,.9)' }}>
-            PASS
+          <motion.div initial={{ scale: 2.5, opacity: 0, rotate: -20 }} animate={{ scale: 1, opacity: 1, rotate: 6 }}
+            transition={{ type: 'spring', damping: 8, stiffness: 200 }}
+            className="px-4 py-1.5 border-4 border-green-500 rounded-lg font-black text-lg text-green-400"
+            style={{ textShadow: '0 0 12px rgba(74,222,128,.9)' }}>
+            PASSED ✓
           </motion.div>
         )}
       </div>
@@ -505,62 +587,95 @@ function TestViz({ stepIndex }) {
 }
 
 /* ─── Code Visualization ─────────────────────────────────────────── */
-const CODE_LINES = [
-  { n:1,  txt:'/* Adaptive Cornering Light — MISRA-C:2012 */',  col:'#6b7280' },
-  { n:2,  txt:'#include "BeamActuator.h"',                       col:'#38bdf8' },
-  { n:3,  txt:'#include "SteeringInterface.h"',                  col:'#38bdf8' },
-  { n:4,  txt:'',                                                 col:'' },
-  { n:5,  txt:'void AdaptiveCorneringLight_Logic(void) {',        col:'#f59e0b' },
-  { n:6,  txt:'  float32_t steer = GetSteeringAngle();',          col:'#4ade80' },
-  { n:7,  txt:'  float32_t spd   = GetVehicleSpeed();',           col:'#4ade80' },
-  { n:8,  txt:'  if (steer > 15.0F && spd > 10.0F) {',           col:'#a78bfa' },
-  { n:9,  txt:'    Beam_SetAngle(steer * ACL_GAIN);',             col:'#f8fafc' },
-  { n:10, txt:'  } else {',                                       col:'#a78bfa' },
-  { n:11, txt:'    Beam_SetAngle(0.0F);  /* center beam */',      col:'#f8fafc' },
-  { n:12, txt:'  }',                                              col:'#a78bfa' },
-  { n:13, txt:'}',                                                col:'#f59e0b' },
-]
-function CodeViz({ stepIndex }) {
-  const visible  = stepIndex>=13 ? CODE_LINES.length : stepIndex>=12 ? 8 : stepIndex>=11 ? 3 : 0
-  const scanners = stepIndex >= 14
+function CodeViz({ stepIndex, scenarioId }) {
+  const isScenario2 = scenarioId === 'scenario2'
+
+  // Decide which file to show based on step
+  let fileName = isScenario2 ? 'MatrixLED_Control.c' : 'ThermalMgmt.h'
+  let codeLines = []
+  let gitBranch = isScenario2 ? 'feature/HL-EVO-2026-v1' : 'feature/ECR-LGT-0089'
+
+  if (!isScenario2) {
+    codeLines = [
+      { n: 42, txt: '/* Thermal Management Threshold Configuration */', col: '#6b7280' },
+      { n: 43, txt: '#define THERM_HYSTERESIS_C      (5.0F)', col: '#38bdf8' },
+      { n: 44, txt: '- #define THERM_MAX_TEMP_C        (125.0F)', col: '#f87171' },
+      { n: 45, txt: '+ #define THERM_MAX_TEMP_C        (110.0F)', col: '#4ade80' },
+      { n: 46, txt: '#define THERM_SHUTDOWN_DELAY_MS (100U)', col: '#38bdf8' },
+    ]
+  } else {
+    // Scenario 2 rotation
+    if (stepIndex === 13) {
+      fileName = 'ThermalProtection.c'
+      codeLines = [
+        { n: 1, txt: '/* ASIL-B Thermal Mitigation Logic */', col: '#6b7280' },
+        { n: 2, txt: 'void Thermal_Monitor_ASIL_B(void) {', col: '#f59e0b' },
+        { n: 3, txt: '  if (GetTemp() > ASIL_B_THRESHOLD) {', col: '#a78bfa' },
+        { n: 4, txt: '    TriggerEmergencyShutdown();', col: '#f8fafc' },
+        { n: 5, txt: '  }', col: '#a78bfa' },
+        { n: 6, txt: '}', col: '#f59e0b' },
+      ]
+    } else if (stepIndex === 14) {
+      fileName = 'LIN_Comm.c'
+      codeLines = [
+        { n: 1, txt: '/* LIN 2.2A protocol stack handler */', col: '#6b7280' },
+        { n: 2, txt: 'void LIN_ProcessFrames(void) {', col: '#f59e0b' },
+        { n: 3, txt: '  LIN_Frame_t frame = LIN_Fetch();', col: '#4ade80' },
+        { n: 4, txt: '  Handle_Diagnostic_Request(frame);', col: '#f8fafc' },
+        { n: 5, txt: '}', col: '#f59e0b' },
+      ]
+    } else {
+      codeLines = [
+        { n: 1, txt: '/* EVO-2026 Matrix LED Logic */', col: '#6b7280' },
+        { n: 2, txt: 'void Matrix_UpdateZones(void) {', col: '#f59e0b' },
+        { n: 3, txt: '  for (int i=0; i<ZONE_COUNT; i++) {', col: '#a78bfa' },
+        { n: 4, txt: '    Apply_Zone_Intensity(i, CALIB_MAP[i]);', col: '#f8fafc' },
+        { n: 5, txt: '  }', col: '#a78bfa' },
+        { n: 6, txt: '}', col: '#f59e0b' },
+      ]
+    }
+  }
+
+  const visibleCount = stepIndex >= (isScenario2 ? 12 : 8) ? codeLines.length : 0
+  const scanners = stepIndex >= (isScenario2 ? 15 : 9)
+
   return (
     <div className="w-full h-full flex flex-col gap-2">
-      <p className="text-xs font-semibold text-sky-400 tracking-widest uppercase text-center">Code Agent — BeamActuator.c (feature/ACL-001)</p>
+      <p className="text-xs font-semibold text-sky-400 tracking-widest uppercase text-center">Code Agent — {fileName}</p>
       <div className="flex-1 bg-slate-950 rounded-lg border border-slate-700 flex flex-col overflow-hidden">
         <div className="flex items-center gap-1.5 px-3 py-2 bg-slate-900 border-b border-slate-700 shrink-0">
-          <span className="w-3 h-3 rounded-full bg-red-500/80"/><span className="w-3 h-3 rounded-full bg-amber-500/80"/><span className="w-3 h-3 rounded-full bg-green-500/80"/>
-          <span className="text-xs text-slate-500 ml-2 font-mono">BeamActuator.c</span>
-          <span className="ml-auto text-xs text-green-400 font-mono">git: feature/ACL-001</span>
+          <div className="flex gap-1">
+            <span className="w-2.5 h-2.5 rounded-full bg-red-500/80" /><span className="w-2.5 h-2.5 rounded-full bg-amber-500/80" /><span className="w-2.5 h-2.5 rounded-full bg-green-500/80" />
+          </div>
+          <span className="text-[10px] text-slate-500 ml-2 font-mono truncate">{fileName}</span>
+          <span className="ml-auto text-[10px] text-green-400 font-mono hidden sm:inline">{gitBranch}</span>
         </div>
-        <div className="flex-1 overflow-auto p-3 font-mono text-xs leading-relaxed">
-          {CODE_LINES.slice(0, visible).map((l, i) => (
-            <motion.div key={i} initial={{ opacity:0, x:-8 }} animate={{ opacity:1, x:0 }}
-              transition={{ delay:i*0.06 }} className="flex gap-3 min-h-[1.4em]">
+        <div className="flex-1 overflow-auto p-3 font-mono text-[10px] leading-relaxed">
+          {codeLines.slice(0, visibleCount).map((l, i) => (
+            <motion.div key={i} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: i * 0.05 }} className="flex gap-3 min-h-[1.4em]">
               <span className="text-slate-700 w-5 text-right select-none shrink-0">{l.n}</span>
-              <span style={{ color:l.col||'#94a3b8' }}>{l.txt||'\u00A0'}</span>
+              <span style={{ color: l.col || '#94a3b8' }}>{l.txt || '\u00A0'}</span>
             </motion.div>
           ))}
-          {visible < CODE_LINES.length && visible > 0 && (
+          {visibleCount < codeLines.length && visibleCount > 0 && (
             <div className="flex gap-3">
-              <span className="w-5 text-slate-700 text-right select-none shrink-0">{visible+1}</span>
+              <span className="w-5 text-slate-700 text-right select-none shrink-0">{codeLines[visibleCount].n}</span>
               <span className="text-green-300 animate-type-cursor">█</span>
             </div>
           )}
         </div>
       </div>
       {scanners && (
-        <motion.div initial={{ opacity:0, y:8 }} animate={{ opacity:1, y:0 }} className="flex gap-2 justify-center flex-wrap">
-          {[{name:'Klockwork',color:'#4ade80'},{name:'Polyspace',color:'#4ade80'},{name:'MISRA-C:2012',color:'#60a5fa'}].map(t=>(
-            <div key={t.name} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold"
-              style={{ borderColor:t.color+'80', color:t.color, background:t.color+'12' }}>
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex gap-2 justify-center flex-wrap">
+          {[{ name: 'Klockwork', color: '#4ade80' }, { name: 'Polyspace', color: '#4ade80' }, { name: 'MISRA-C:2012', color: '#60a5fa' }].map(t => (
+            <div key={t.name} className="flex items-center gap-1 px-2.5 py-1 rounded border text-[9px] font-bold"
+              style={{ borderColor: t.color + '80', color: t.color, background: t.color + '12' }}>
               <span>✓</span><span>{t.name}</span>
             </div>
           ))}
         </motion.div>
       )}
-      <p className="text-center text-xs text-slate-600 font-mono">
-        if (steering_angle &gt; 15.0F &amp;&amp; vehicle_speed &gt; 10.0F) {'{ ... }'}
-      </p>
     </div>
   )
 }
@@ -578,22 +693,22 @@ function ValidationViz() {
   return (
     <div className="w-full h-full flex flex-col items-center justify-center gap-4">
       <p className="text-xs font-semibold text-blue-400 tracking-widest uppercase">Orchestrator — Final Validation</p>
-      <motion.div initial={{ scale:0 }} animate={{ scale:1 }}
-        transition={{ type:'spring', damping:7, delay:.3 }}
+      <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}
+        transition={{ type: 'spring', damping: 7, delay: .3 }}
         className="w-20 h-20 rounded-full border-4 border-green-500 flex items-center justify-center glow-green">
         <span className="text-4xl text-green-400">✓</span>
       </motion.div>
       <div className="space-y-2 w-full max-w-xs">
         {checks.map((c, i) => (
-          <motion.div key={i} initial={{ opacity:0, x:-20 }} animate={{ opacity:1, x:0 }}
-            transition={{ delay:.7+i*.2 }} className="flex items-center gap-2 text-xs">
+          <motion.div key={i} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: .7 + i * .2 }} className="flex items-center gap-2 text-xs">
             <span className="text-green-400 shrink-0">✓</span>
             <span className="text-slate-300">{c}</span>
           </motion.div>
         ))}
       </div>
-      <motion.div initial={{ opacity:0 }} animate={{ opacity:1 }} transition={{ delay:2.4 }} className="text-center">
-        <p className="text-green-400 font-black text-xl" style={{ textShadow:'0 0 15px rgba(74,222,128,.8)' }}>
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.4 }} className="text-center">
+        <p className="text-green-400 font-black text-xl" style={{ textShadow: '0 0 15px rgba(74,222,128,.8)' }}>
           MISSION COMPLETE
         </p>
         <p className="text-slate-400 text-xs mt-1">Adaptive Cornering Light — ACL-001 Deployed ✓</p>
@@ -603,30 +718,32 @@ function ValidationViz() {
 }
 
 /* ─── Live Visualization Panel ───────────────────────────────────── */
-function LiveVisualizationPanel({ activeAgent, stepIndex, currentPhase, simState }) {
+function LiveVisualizationPanel({ activeAgent, stepIndex, currentPhase, simState, scenarioSteps, scenarioId }) {
   const isComplete = simState === 'complete'
   const getViz = () => {
-    if (isComplete) return <ValidationViz/>
+    if (isComplete) return <ValidationViz />
     // Always show orchestrator mesh when orchestrator is speaking
-    if (activeAgent === 'orchestrator') return <OrchestratorViz activeAgent={activeAgent} stepIndex={stepIndex}/>
+    if (activeAgent === 'orchestrator') return <OrchestratorViz activeAgent={activeAgent} stepIndex={stepIndex} scenarioSteps={scenarioSteps} />
     switch (activeAgent) {
-      case 'requirement':  return <RequirementViz stepIndex={stepIndex}/>
-      case 'architecture': return <ArchitectureViz stepIndex={stepIndex}/>
-      case 'test':         return <TestViz stepIndex={stepIndex}/>
-      case 'code':         return <CodeViz stepIndex={stepIndex}/>
-      default:             return <OrchestratorViz activeAgent={activeAgent} stepIndex={stepIndex}/>
+      case 'requirement': return <RequirementViz stepIndex={stepIndex} scenarioId={scenarioId} />
+      case 'architecture': return <ArchitectureViz stepIndex={stepIndex} scenarioId={scenarioId} />
+      case 'test': return <TestViz stepIndex={stepIndex} scenarioId={scenarioId} />
+      case 'code': return <CodeViz stepIndex={stepIndex} scenarioId={scenarioId} />
+      default: return <OrchestratorViz activeAgent={activeAgent} stepIndex={stepIndex} scenarioSteps={scenarioSteps} />
     }
   }
   const vizKey = isComplete ? 'complete' : (activeAgent + '-' + currentPhase)
   return (
     <div className="h-full flex flex-col">
       <div className="flex items-center gap-3 mb-3">
-        <div className="flex-1 h-px bg-slate-800"/>
+        <div className="flex-1 h-px bg-slate-800" />
         {!isComplete && activeAgent && (
-          <motion.span key={activeAgent+currentPhase} initial={{ opacity:0, scale:.8 }} animate={{ opacity:1, scale:1 }}
+          <motion.span key={activeAgent + currentPhase} initial={{ opacity: 0, scale: .8 }} animate={{ opacity: 1, scale: 1 }}
             className="px-3 py-1 rounded-full text-xs font-semibold border"
-            style={{ color:AGENT_META[activeAgent]?.color, borderColor:AGENT_META[activeAgent]?.color,
-              backgroundColor:AGENT_META[activeAgent]?.bg }}>
+            style={{
+              color: AGENT_META[activeAgent]?.color, borderColor: AGENT_META[activeAgent]?.color,
+              backgroundColor: AGENT_META[activeAgent]?.bg
+            }}>
             ● ACTIVE: {AGENT_META[activeAgent]?.label}
           </motion.span>
         )}
@@ -635,13 +752,13 @@ function LiveVisualizationPanel({ activeAgent, stepIndex, currentPhase, simState
             ● COMPLETE
           </span>
         )}
-        <div className="flex-1 h-px bg-slate-800"/>
+        <div className="flex-1 h-px bg-slate-800" />
       </div>
       <div className="flex-1 bg-slate-900/40 rounded-xl border border-slate-700/40 relative overflow-hidden">
         <AnimatePresence mode="wait">
           <motion.div key={vizKey}
-            initial={{ opacity:0, y:16 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0, y:-16 }}
-            transition={{ duration:.35 }} className="absolute inset-0 p-4">
+            initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: .35 }} className="absolute inset-0 p-4">
             {getViz()}
           </motion.div>
         </AnimatePresence>
@@ -652,20 +769,25 @@ function LiveVisualizationPanel({ activeAgent, stepIndex, currentPhase, simState
 
 /* ─── Main Page ──────────────────────────────────────────────────── */
 export default function LiveDemoPage() {
-  const [mode, setMode]             = useState('auto')
-  const [speedIdx, setSpeedIdx]     = useState(1)
-  const [simState, setSimState]     = useState('idle')
-  const [stepIndex, setStepIndex]   = useState(0)
+  const [selectedScenarioId, setSelectedScenarioId] = useState(null)
+  const [mode, setMode] = useState('auto')
+  const [speedIdx, setSpeedIdx] = useState(1)
+  const [simState, setSimState] = useState('idle')
+  const [stepIndex, setStepIndex] = useState(0)
   const [displayedLines, setDisplayedLines] = useState([])
   const [typingText, setTypingText] = useState('')
-  const [currentPhase, setCurrentPhase]     = useState('planning')
-  const [activeAgent, setActiveAgent]       = useState('orchestrator')
-  const [phaseProgress, setPhaseProgress]   = useState({ planning:0, execution:0, validation:0 })
+  const [currentPhase, setCurrentPhase] = useState('planning')
+  const [activeAgent, setActiveAgent] = useState('orchestrator')
+  const [phaseProgress, setPhaseProgress] = useState({ planning: 0, execution: 0, validation: 0 })
 
-  const logRef      = useRef(null)
+  const scenario = selectedScenarioId ? SCENARIOS[selectedScenarioId] : null
+  const scenarioSteps = scenario?.steps ?? []
+  const TOTAL = scenarioSteps.length
+
+  const logRef = useRef(null)
   const intervalRef = useRef(null)
-  const timeoutRef  = useRef(null)
-  const speedRef    = useRef(SPEED_PRESETS[1])
+  const timeoutRef = useRef(null)
+  const speedRef = useRef(SPEED_PRESETS[1])
 
   useEffect(() => { speedRef.current = SPEED_PRESETS[speedIdx] }, [speedIdx])
 
@@ -676,11 +798,11 @@ export default function LiveDemoPage() {
 
   /* Apply derived state */
   const applyState = useCallback((n) => {
-    const s = stateFromIdx(n)
+    const s = stateFromIdx(n, scenarioSteps)
     setCurrentPhase(s.phase)
     setActiveAgent(s.agent)
     setPhaseProgress(s.progress)
-  }, [])
+  }, [scenarioSteps])
 
   /* Reset */
   const resetAll = useCallback(() => {
@@ -688,15 +810,15 @@ export default function LiveDemoPage() {
     setDisplayedLines([]); setTypingText(''); setStepIndex(0)
     setSimState('idle'); setCurrentPhase('planning')
     setActiveAgent('orchestrator')
-    setPhaseProgress({ planning:0, execution:0, validation:0 })
+    setPhaseProgress({ planning: 0, execution: 0, validation: 0 })
   }, [])
 
   /* ── AUTO typing engine ── */
   useEffect(() => {
-    if (simState !== 'running' || mode !== 'auto') return
+    if (simState !== 'running' || mode !== 'auto' || !scenario) return
     if (stepIndex >= TOTAL) { setSimState('complete'); return }
 
-    const step = SIMULATION_STEPS[stepIndex]
+    const step = scenarioSteps[stepIndex]
     applyState(stepIndex + 1)
 
     let ci = 0
@@ -715,13 +837,13 @@ export default function LiveDemoPage() {
     }, speedRef.current.charMs)
 
     return () => { clearInterval(intervalRef.current); clearTimeout(timeoutRef.current) }
-  }, [stepIndex, simState, mode, applyState])
+  }, [stepIndex, simState, mode, applyState, scenario, scenarioSteps, TOTAL])
 
   const startAuto = useCallback(() => {
     clearInterval(intervalRef.current); clearTimeout(timeoutRef.current)
     setDisplayedLines([]); setTypingText(''); setStepIndex(0)
     setCurrentPhase('planning'); setActiveAgent('orchestrator')
-    setPhaseProgress({ planning:0, execution:0, validation:0 })
+    setPhaseProgress({ planning: 0, execution: 0, validation: 0 })
     setSimState('running')
   }, [])
 
@@ -730,36 +852,36 @@ export default function LiveDemoPage() {
     clearInterval(intervalRef.current); clearTimeout(timeoutRef.current)
     setDisplayedLines([]); setTypingText(''); setStepIndex(0)
     setCurrentPhase('planning'); setActiveAgent('orchestrator')
-    setPhaseProgress({ planning:0, execution:0, validation:0 })
+    setPhaseProgress({ planning: 0, execution: 0, validation: 0 })
     setSimState('running')
   }, [])
 
   // ── FIX: do NOT nest setState calls inside other setState updaters (StrictMode double-invoke) ──
   const nextStep = useCallback((currentIdx, currentSimState) => {
     if (currentIdx >= TOTAL || currentSimState === 'complete') return
-    const step = SIMULATION_STEPS[currentIdx]
+    const step = scenarioSteps[currentIdx]
     const newN = currentIdx + 1
     setDisplayedLines(prev => [...prev, step])  // separate, not nested
     setStepIndex(newN)
     applyState(newN)
     if (newN >= TOTAL) setSimState('complete')
-  }, [applyState])
+  }, [applyState, scenarioSteps, TOTAL])
 
   const prevStep = useCallback((currentIdx, currentSimState) => {
     if (currentIdx <= 0) return
     const newN = currentIdx - 1
-    setDisplayedLines(SIMULATION_STEPS.slice(0, newN))
+    setDisplayedLines(scenarioSteps.slice(0, newN))
     setStepIndex(newN)
     applyState(newN)
     if (currentSimState === 'complete') setSimState('running')
-  }, [applyState])
+  }, [applyState, scenarioSteps])
 
   /* Keyboard navigation */
   useEffect(() => {
     if (mode !== 'manual' || simState === 'idle') return
     const handler = (e) => {
       if (e.key === 'ArrowRight') nextStep(stepIndex, simState)
-      if (e.key === 'ArrowLeft')  prevStep(stepIndex, simState)
+      if (e.key === 'ArrowLeft') prevStep(stepIndex, simState)
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
@@ -767,9 +889,9 @@ export default function LiveDemoPage() {
 
   const handleModeChange = (m) => { if (m !== mode) { setMode(m); resetAll() } }
 
-  const isStarted  = simState !== 'idle'
+  const isStarted = simState !== 'idle'
   const isComplete = simState === 'complete'
-  const isRunning  = simState === 'running' && mode === 'auto'
+  const isRunning = simState === 'running' && mode === 'auto'
 
   return (
     <div className="flex h-[calc(100vh-4rem)] overflow-hidden" role="main" aria-label="Live Agent Simulation">
@@ -784,50 +906,74 @@ export default function LiveDemoPage() {
           <p className="text-xs text-slate-500 mt-0.5">Headlamp Control Unit (HCU) — Multi-Agent Pipeline</p>
         </div>
 
-        {/* Scenario card */}
-        <div className="bg-slate-900 rounded-xl border border-slate-700/80 p-4 shrink-0">
-          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Select Your Mission</h2>
-          <select aria-label="Scenario" defaultValue="acl"
-            className="w-full bg-slate-800 border border-slate-600/60 rounded-lg px-3 py-2 text-sm text-slate-200 mb-3 focus:outline-none focus:border-blue-500">
-            <option value="acl">Lighting System Upgrade — Adaptive Cornering Light</option>
-          </select>
+        {/* Scenario Selection Cards */}
+        <div className="flex flex-col gap-2 shrink-0">
+          <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1 px-1">Select Your Mission</h2>
+          <div className="grid grid-cols-2 gap-2.5">
+            {Object.values(SCENARIOS).map(s => {
+              const isSelected = selectedScenarioId === s.id
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => { setSelectedScenarioId(s.id); resetAll() }}
+                  className={`flex flex-col p-3 rounded-xl border transition-all text-left relative overflow-hidden group ${isSelected
+                    ? 'bg-blue-600/10 border-blue-500 shadow-[0_0_15px_rgba(59,130,246,0.2)]'
+                    : 'bg-slate-900 border-slate-700/80 hover:border-slate-500 hover:bg-slate-800'
+                    }`}
+                >
+                  <div className={`text-[10px] font-bold uppercase tracking-wider mb-1 ${isSelected ? 'text-blue-400' : 'text-slate-500'}`}>
+                    {s.type}
+                  </div>
+                  <div className={`text-xs font-black leading-tight mb-1 ${isSelected ? 'text-white' : 'text-slate-300'}`}>
+                    {s.project}
+                  </div>
+                  <div className="text-[10px] text-slate-500 leading-snug line-clamp-2 italic">
+                    {s.description}
+                  </div>
+                  {isSelected && (
+                    <motion.div layoutId="active-bg" className="absolute inset-0 border-2 border-blue-500 rounded-xl pointer-events-none" />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
 
+        {/* Action Panel */}
+        <div className="bg-slate-900 rounded-xl border border-slate-700/80 p-4 shrink-0 flex flex-col gap-3">
           {/* Mode toggle */}
-          <div className="flex gap-1.5 mb-3" role="group" aria-label="Simulation mode">
-            {[{id:'auto',label:'▶  Auto Play'},{id:'manual',label:'⊞  Manual Steps'}].map(m => (
-              <button key={m.id} onClick={() => handleModeChange(m.id)} aria-pressed={mode===m.id}
-                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all focus:outline-none focus:ring-2 focus:ring-blue-400 ${
-                  mode===m.id ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-700'
-                }`}>
+          <div className="flex gap-1.5" role="group" aria-label="Simulation mode">
+            {[{ id: 'auto', label: '▶  Auto Play' }, { id: 'manual', label: '⊞  Manual Steps' }].map(m => (
+              <button key={m.id} onClick={() => handleModeChange(m.id)} aria-pressed={mode === m.id}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all focus:outline-none focus:ring-2 focus:ring-blue-400 ${mode === m.id ? 'bg-blue-600 text-white' : 'bg-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-700'
+                  }`}>
                 {m.label}
               </button>
             ))}
           </div>
 
-          {/* Action button */}
           <button
-            onClick={mode==='auto' ? startAuto : (isStarted ? resetAll : initManual)}
-            disabled={isRunning}
-            className="w-full py-3 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-not-allowed transition-all btn-pulse focus:outline-none focus:ring-2 focus:ring-blue-400">
+            onClick={mode === 'auto' ? startAuto : (isStarted ? resetAll : initManual)}
+            disabled={isRunning || !selectedScenarioId}
+            className="w-full py-3 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed transition-all btn-pulse focus:outline-none focus:ring-2 focus:ring-blue-400">
             {isRunning
               ? <span className="flex items-center justify-center gap-2">
-                  <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"/>RUNNING…
-                </span>
-              : isStarted ? '↺  RESET'
-              : mode==='auto' ? '▶  START SIMULATION' : '⊞  INITIALIZE SCENARIO'
+                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />RUNNING…
+              </span>
+              : isStarted ? '↺  RESET SCENARIO'
+                : mode === 'auto' ? '▶  RUN SCENARIO' : '⊞  INITIALIZE SCENARIO'
             }
           </button>
 
           {/* Auto speed */}
-          {mode==='auto' && (
-            <div className="flex items-center gap-2 mt-2.5" role="group" aria-label="Speed">
+          {mode === 'auto' && (
+            <div className="flex items-center gap-2" role="group" aria-label="Speed">
               <span className="text-xs text-slate-500 shrink-0">Speed:</span>
               {SPEED_PRESETS.map((s, i) => (
-                <button key={s.label} onClick={() => setSpeedIdx(i)} aria-pressed={speedIdx===i}
-                  className={`flex-1 py-1 rounded-lg text-xs font-semibold transition-all ${
-                    speedIdx===i ? 'bg-blue-900/60 text-blue-300 border border-blue-700/60'
-                      : 'text-slate-500 hover:text-slate-300 border border-transparent'
-                  }`}>
+                <button key={s.label} onClick={() => setSpeedIdx(i)} aria-pressed={speedIdx === i}
+                  className={`flex-1 py-1 rounded-lg text-xs font-semibold transition-all ${speedIdx === i ? 'bg-blue-900/60 text-blue-300 border border-blue-700/60'
+                    : 'text-slate-500 hover:text-slate-300 border border-transparent'
+                    }`}>
                   {s.label}
                 </button>
               ))}
@@ -835,10 +981,10 @@ export default function LiveDemoPage() {
           )}
 
           {/* Manual navigation */}
-          {mode==='manual' && isStarted && (
-            <div className="mt-2.5 space-y-2">
+          {mode === 'manual' && isStarted && (
+            <div className="space-y-2">
               <div className="flex items-center gap-2">
-                <button onClick={() => prevStep(stepIndex, simState)} disabled={stepIndex<=0}
+                <button onClick={() => prevStep(stepIndex, simState)} disabled={stepIndex <= 0}
                   aria-label="Previous step"
                   className="flex-1 py-2 bg-slate-800 rounded-lg text-sm font-bold text-slate-300 border border-slate-700 disabled:opacity-25 disabled:cursor-not-allowed hover:bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-slate-500">
                   ⟨ PREV
@@ -855,46 +1001,45 @@ export default function LiveDemoPage() {
               </div>
               <div className="h-1.5 bg-slate-800 rounded-full overflow-hidden">
                 <motion.div className="h-full bg-gradient-to-r from-blue-600 to-blue-400 rounded-full"
-                  animate={{ width:`${(stepIndex/TOTAL)*100}%` }} transition={{ duration:.3 }}/>
+                  animate={{ width: `${(stepIndex / TOTAL) * 100}%` }} transition={{ duration: .3 }} />
               </div>
-              <p className="text-center text-xs text-slate-600">
-                {isComplete ? '✓ All steps complete' : '← → arrow keys to navigate'}
-              </p>
             </div>
           )}
 
-          <p className="text-xs text-slate-600 mt-2 text-center">
-            Feature: Implement Adaptive Cornering Light for Euro-spec vehicles
-          </p>
+          {scenario && (
+            <p className="text-[10px] text-slate-600 text-center leading-tight">
+              Selected: <span className="text-slate-400 italic">{scenario.title}</span>
+            </p>
+          )}
         </div>
 
         {/* Phase bar */}
-        <PhaseProgressBar currentPhase={currentPhase} phaseProgress={phaseProgress}/>
+        <PhaseProgressBar currentPhase={currentPhase} phaseProgress={phaseProgress} />
 
         {/* Terminal log */}
         <div className="flex-1 bg-slate-950 rounded-xl border border-slate-700/80 flex flex-col overflow-hidden min-h-0">
           <div className="flex items-center gap-2 px-3 py-2 bg-slate-900/80 border-b border-slate-700/60 shrink-0">
-            <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"/>
+            <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
             <span className="text-xs font-mono text-slate-500 uppercase tracking-wide">Live Agent Log</span>
-            {isRunning   && <span className="ml-auto text-xs text-blue-400 font-mono animate-pulse">● STREAMING</span>}
-            {isComplete  && <span className="ml-auto text-xs text-green-400 font-mono">✓ COMPLETE</span>}
-            {mode==='manual' && isStarted && !isComplete &&
+            {isRunning && <span className="ml-auto text-xs text-blue-400 font-mono animate-pulse">● STREAMING</span>}
+            {isComplete && <span className="ml-auto text-xs text-green-400 font-mono">✓ COMPLETE</span>}
+            {mode === 'manual' && isStarted && !isComplete &&
               <span className="ml-auto text-xs text-amber-400 font-mono">STEP {stepIndex}/{TOTAL}</span>}
           </div>
           <div ref={logRef}
             className="flex-1 overflow-y-auto p-3 font-mono text-xs space-y-0.5 leading-relaxed"
             role="log" aria-live="polite" aria-label="Agent activity log">
-            {simState==='idle' &&
+            {simState === 'idle' &&
               <span className="text-slate-700 italic">
-                {mode==='auto' ? 'Press Start Simulation to begin…' : 'Press Initialize, then use NEXT / ← → to step through…'}
+                {mode === 'auto' ? 'Press Start Simulation to begin…' : 'Press Initialize, then use NEXT / ← → to step through…'}
               </span>}
             {displayedLines.map((l, i) => (
-              <div key={i} style={{ color:LOG_COLORS[l.agent]||'#4ade80' }}>
+              <div key={i} style={{ color: LOG_COLORS[l.agent] || '#4ade80' }}>
                 <span className="text-slate-700 mr-1">&gt;</span>{l.text}
               </div>
             ))}
             {typingText && (
-              <div style={{ color:LOG_COLORS[activeAgent]||'#4ade80' }}>
+              <div style={{ color: LOG_COLORS[activeAgent] || '#4ade80' }}>
                 <span className="text-slate-700 mr-1">&gt;</span>
                 {typingText}
                 <span className="text-green-300 animate-type-cursor">█</span>
@@ -908,7 +1053,10 @@ export default function LiveDemoPage() {
       <div className="flex-1 p-4 overflow-hidden">
         <LiveVisualizationPanel
           activeAgent={activeAgent} stepIndex={stepIndex}
-          currentPhase={currentPhase} simState={simState}/>
+          currentPhase={currentPhase} simState={simState}
+          scenarioSteps={scenarioSteps}
+          scenarioId={selectedScenarioId}
+        />
       </div>
     </div>
   )
