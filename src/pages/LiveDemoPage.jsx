@@ -108,87 +108,125 @@ const MESH_AGENTS = [
 ]
 
 /* Agent node positioned radially */
+/* Agent node positioned with Cyber-Grid "Tech-Frame" design */
+/* Agent node with "Neural Glass" design - matching global site style */
 function AgentMeshNode({ agent, isActive }) {
-  const radius = 38
-  const x = 50 + radius * Math.cos((agent.angle * Math.PI) / 180)
-  const y = 50 + radius * Math.sin((agent.angle * Math.PI) / 180)
+  // Symmetric Grid Alignment (matching site aesthetics)
+  const coords = {
+    requirement: { x: 22, y: 22 },
+    architecture: { x: 78, y: 22 },
+    code: { x: 22, y: 78 },
+    test: { x: 78, y: 78 }
+  }
+  const pos = coords[agent.id]
 
   return (
     <motion.div
       initial={false}
       animate={{
-        scale: isActive ? 1.15 : 1,
-        boxShadow: isActive ? `0 0 25px ${agent.color}80, 0 0 50px ${agent.color}30` : '0 0 10px rgba(0,0,0,0.5)',
+        scale: isActive ? 1.1 : 1,
+        y: isActive ? -4 : 0,
       }}
-      className="absolute flex flex-col items-center justify-center p-2 rounded-2xl border-2 z-20 transition-colors duration-500 backdrop-blur-md"
+      className="absolute z-20"
       style={{
-        left: `${x}%`, top: `${y}%`,
+        left: `${pos.x}%`, top: `${pos.y}%`,
         transform: 'translate(-50%, -50%)',
-        width: '64px', height: '64px',
-        borderColor: isActive ? agent.color : '#1e3a5f',
-        backgroundColor: isActive ? `${agent.color}22` : 'rgba(15, 23, 42, 0.8)',
+        width: '88px', height: '88px',
       }}
     >
-      <span className="text-xl mb-0.5" style={{ filter: isActive ? `drop-shadow(0 0 8px ${agent.color}aa)` : 'none' }}>
-        {agent.icon}
-      </span>
-      <p className="text-[10px] font-black tracking-tighter" style={{ color: isActive ? agent.color : '#475569' }}>
-        {agent.label}
-      </p>
+      {/* Rounded Glass Card */}
+      <div
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-xl rounded-2xl border-2 transition-colors duration-500"
+        style={{
+          borderColor: isActive ? agent.color : '#1e3a5f',
+          boxShadow: isActive ? `0 0 25px ${agent.color}40, inset 0 0 15px ${agent.color}20` : '0 0 10px rgba(0,0,0,0.3)',
+        }}
+      />
+
+      {/* Soft Glow Underlay */}
       {isActive && (
         <motion.div
-          layoutId="active-ring"
-          className="absolute -inset-1 border-2 border-dashed rounded-2xl"
-          style={{ borderColor: agent.color }}
-          animate={{ rotate: 360 }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0.3, 0.6, 0.3] }}
+          transition={{ duration: 3, repeat: Infinity }}
+          className="absolute -inset-2 blur-2xl rounded-full z-0"
+          style={{ backgroundColor: agent.color }}
         />
+      )}
+
+      {/* Content */}
+      <div className="relative z-10 w-full h-full flex flex-col items-center justify-center p-2">
+        <motion.div
+          animate={isActive ? { y: [0, -3, 0] } : {}}
+          transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
+          className="text-2xl mb-1 filter drop-shadow-md"
+        >
+          {agent.icon}
+        </motion.div>
+        <p className="text-[10px] font-black tracking-widest text-white leading-none">
+          {agent.label}
+        </p>
+        <p className="text-[7px] font-bold mt-1 text-slate-400 uppercase tracking-tighter opacity-80">
+          {agent.role}
+        </p>
+      </div>
+
+      {/* Subtle Active Indicator */}
+      {isActive && (
+        <div className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-white shadow-lg animate-pulse" />
       )}
     </motion.div>
   )
 }
 
-/* Orchestrator Neural Core */
+/* Orchestrator Neural Core - Premium Glass Hub */
 function OrchestratorCore({ isActive, activeAgentId }) {
   const activeAgent = MESH_AGENTS.find(a => a.id === activeAgentId)
   const coreColor = activeAgent ? activeAgent.color : '#3b82f6'
 
   return (
     <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
-      <motion.div
-        animate={{
-          scale: isActive ? [1, 1.05, 1] : 1,
-          boxShadow: isActive
-            ? `0 0 40px ${coreColor}66, 0 0 80px ${coreColor}33`
-            : '0 0 20px rgba(59,130,246,0.2)',
-        }}
-        transition={{ duration: 2, repeat: Infinity }}
-        className="w-24 h-24 rounded-full border-4 flex flex-col items-center justify-center bg-slate-950 relative overflow-hidden backdrop-blur-xl"
-        style={{ borderColor: coreColor }}
-      >
+      <div className="relative flex items-center justify-center">
+        {/* Animated Glow Rings */}
+        <motion.div
+          animate={{ scale: [1, 1.15, 1], opacity: [0.3, 0.5, 0.3] }}
+          transition={{ duration: 4, repeat: Infinity }}
+          className="absolute w-32 h-32 rounded-full blur-2xl"
+          style={{ backgroundColor: coreColor }}
+        />
+
+        {/* Inner Glass Orb */}
+        <motion.div
+          animate={{
+            boxShadow: isActive ? `0 0 50px ${coreColor}60, inset 0 0 20px ${coreColor}40` : `0 0 20px ${coreColor}20`
+          }}
+          className="w-24 h-24 rounded-full bg-slate-900/60 backdrop-blur-2xl border-4 flex flex-col items-center justify-center relative overflow-hidden"
+          style={{ borderColor: coreColor }}
+        >
+          <motion.div
+            animate={{ scale: isActive ? [1, 1.1, 1] : 1 }}
+            transition={{ duration: 2, repeat: Infinity }}
+            className="flex flex-col items-center"
+          >
+            <span className="text-4xl filter drop-shadow-lg mb-1">🧠</span>
+            <p className="text-[10px] font-black text-white tracking-[0.3em] uppercase">ORCH</p>
+          </motion.div>
+
+          {/* Core Energy Pulse */}
+          <motion.div
+            animate={{ opacity: isActive ? [0.1, 0.4, 0.1] : 0 }}
+            transition={{ duration: 2, repeat: Infinity }}
+            className="absolute inset-0 bg-white blur-xl"
+          />
+        </motion.div>
+
+        {/* Outer Rotating Rim */}
         <motion.div
           animate={{ rotate: 360 }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
-          className="absolute inset-1 rounded-full border border-blue-500/20 border-t-blue-500/60"
-        />
-        <motion.div
-          animate={{ rotate: -360 }}
           transition={{ duration: 12, repeat: Infinity, ease: 'linear' }}
-          className="absolute inset-3 rounded-full border border-blue-400/10 border-b-blue-400/40"
+          className="absolute inset-0 border border-dashed border-white/10 rounded-full"
         />
-
-        <div className="relative z-10 flex flex-col items-center">
-          <span className="text-3xl mb-1 filter drop-shadow-md">🧠</span>
-          <p className="text-[10px] font-black text-white tracking-[0.2em] leading-none uppercase">Orch</p>
-          <p className="text-[8px] text-blue-400 font-bold opacity-80 mt-1">HUB</p>
-        </div>
-
-        <motion.div
-          animate={{ opacity: isActive ? [0.1, 0.4, 0.1] : 0.05 }}
-          transition={{ duration: 1.5, repeat: Infinity }}
-          className="absolute inset-0 rounded-full bg-blue-500 blur-2xl"
-        />
-      </motion.div>
+      </div>
     </div>
   )
 }
@@ -208,38 +246,63 @@ function OrchestratorViz({ activeAgent, stepIndex, scenarioSteps }) {
           style={{ backgroundImage: 'radial-gradient(#3b82f6 1px, transparent 1px)', backgroundSize: '24px 24px' }}
         />
 
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100">
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          viewBox="0 0 100 100"
+          style={{ zIndex: 25 }}
+        >
+          <defs>
+            <filter id="soft-glow">
+              <feGaussianBlur stdDeviation="2" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            </filter>
+          </defs>
+
           {MESH_AGENTS.map(a => {
-            const x2 = 50 + 38 * Math.cos((a.angle * Math.PI) / 180)
-            const y2 = 50 + 38 * Math.sin((a.angle * Math.PI) / 180)
+            // Updated Symmetric Coordinates to match Agents
+            const coords = {
+              requirement: { x2: 22, y2: 22 },
+              architecture: { x2: 78, y2: 22 },
+              code: { x2: 22, y2: 78 },
+              test: { x2: 78, y2: 78 }
+            }
+            const { x2, y2 } = coords[a.id]
             const isActive = activeAgent === a.id
             const showFlow = isOrch || isActive
 
             return (
               <g key={`flow-${a.id}`}>
+                {/* Background Shadow Link */}
                 <line
                   x1="50" y1="50" x2={x2} y2={y2}
                   stroke={isActive ? a.color : '#1e3a5f'}
-                  strokeWidth={isActive ? 1.5 : 0.5}
-                  strokeDasharray={isActive ? '' : '2 2'}
-                  opacity={showFlow ? 0.6 : 0.2}
-                  style={{ transition: 'all 0.6s' }}
+                  strokeWidth="1.5"
+                  opacity={isActive ? 0.45 : 0.25}
+                  style={{ transition: 'all 0.8s' }}
                 />
 
-                {showFlow && (
-                  <circle r="1" fill={isActive ? 'white' : a.color}>
-                    <animateMotion
-                      dur={isActive ? "1.2s" : "2.4s"}
-                      repeatCount="indefinite"
-                      path={`M 50 50 L ${x2} ${y2}`}
-                    />
-                  </circle>
+                {/* Soft Aura Glow */}
+                {isActive && (
+                  <motion.line
+                    x1="50" y1="50" x2={x2} y2={y2}
+                    stroke={a.color}
+                    strokeWidth="4"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: [0.15, 0.35, 0.15] }}
+                    transition={{ duration: 3, repeat: Infinity }}
+                    style={{ filter: 'blur(6px)' }}
+                  />
                 )}
+
+                {/* Neural Anchors (Visual Lock-On) */}
+                <circle cx={x2} cy={y2} r="2.2" fill={isActive ? a.color : '#1e3a5f'} opacity={isActive ? 0.8 : 0.3} filter="url(#soft-glow)" />
+                <circle cx="50" cy="50" r="1.5" fill="#3b82f6" opacity="0.4" />
+
+                {/* Slow Floating Particle (Single) */}
                 {showFlow && (
-                  <circle r="0.8" fill="white" opacity="0.8">
+                  <circle r="2.2" fill={isActive ? 'white' : a.color} filter="url(#soft-glow)">
                     <animateMotion
-                      dur={isActive ? "1.2s" : "2.4s"}
-                      begin="0.6s"
+                      dur="5s"
                       repeatCount="indefinite"
                       path={`M 50 50 L ${x2} ${y2}`}
                     />
