@@ -1,0 +1,101 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #3b82f6 #1e293b;
+  box-sizing: border-box;
+}
+
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-track { background: #1e293b; }
+*::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 3px; }
+
+body {
+  margin: 0;
+  background: #020617;
+  color: #f1f5f9;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+/* Glow utilities */
+.glow-blue {
+  box-shadow: 0 0 15px rgba(59,130,246,.6), 0 0 30px rgba(59,130,246,.3);
+}
+.glow-amber {
+  box-shadow: 0 0 15px rgba(245,158,11,.6), 0 0 30px rgba(245,158,11,.3);
+}
+.glow-green {
+  box-shadow: 0 0 12px rgba(74,222,128,.5), 0 0 24px rgba(74,222,128,.2);
+}
+.glow-purple {
+  box-shadow: 0 0 12px rgba(168,85,247,.5), 0 0 24px rgba(168,85,247,.2);
+}
+
+.text-glow-blue  { text-shadow: 0 0 12px rgba(59,130,246,.9); }
+.text-glow-green { text-shadow: 0 0 12px rgba(74,222,128,.9); }
+.text-glow-amber { text-shadow: 0 0 12px rgba(245,158,11,.9); }
+
+/* Pulsing start button */
+.btn-pulse {
+  animation: btn-pulse 2.5s ease-in-out infinite;
+}
+@keyframes btn-pulse {
+  0%,100% { box-shadow: 0 0 10px rgba(59,130,246,.5), 0 0 20px rgba(59,130,246,.3); }
+  50%      { box-shadow: 0 0 25px rgba(59,130,246,.9), 0 0 50px rgba(59,130,246,.5), 0 0 80px rgba(59,130,246,.15); }
+}
+
+/* 3-D flip card */
+.card-3d { perspective: 1200px; }
+.card-flip-inner {
+  transition: transform .7s cubic-bezier(.4,.2,.2,1);
+  transform-style: preserve-3d;
+  position: relative;
+}
+.card-flip-inner.flipped { transform: rotateY(180deg); }
+.card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.card-face-back { transform: rotateY(180deg); }
+
+/* Gradient border helper */
+.grad-border {
+  position: relative;
+  isolation: isolate;
+}
+.grad-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #f59e0b 100%);
+  z-index: -1;
+}
+
+/* Orbit animation for orchestrator viz */
+@keyframes orbit {
+  from { transform: rotate(0deg) translateX(var(--r, 90px)) rotate(0deg); }
+  to   { transform: rotate(360deg) translateX(var(--r, 90px)) rotate(-360deg); }
+}
+.orbit { animation: orbit var(--dur, 5s) linear infinite; }
+
+/* Data packet travel */
+@keyframes travel {
+  0%   { offset-distance: 0%;  opacity: 1; }
+  80%  { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+.travel { animation: travel var(--dur, 2s) ease-in-out infinite; }
+
+/* Node float for graph */
+@keyframes node-float {
+  0%,100% { transform: translate(var(--tx,0), var(--ty,0)); }
+  50%     { transform: translate(calc(var(--tx,0) + var(--dx,4px)), calc(var(--ty,0) + var(--dy,-4px))); }
+}
+.node-float { animation: node-float var(--dur, 5s) ease-in-out infinite; }
