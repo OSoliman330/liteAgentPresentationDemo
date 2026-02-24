@@ -98,231 +98,425 @@ function stateFromIdx(n, scenarioSteps) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════
-   ORCHESTRATOR CONTROL MESH — interactive HTML + SVG overlay
+   NEURAL CONTROL MESH — Futuristic Agent Interaction Network
    ═══════════════════════════════════════════════════════════════════ */
 const MESH_AGENTS = [
-  { id: 'requirement', label: 'REQ', role: 'Requirement', icon: '📋', color: '#a78bfa', angle: -135 },
-  { id: 'architecture', label: 'ARCH', role: 'Architecture', icon: '🏗', color: '#f59e0b', angle: -45 },
-  { id: 'code', label: 'CODE', role: 'Code', icon: '💻', color: '#38bdf8', angle: 135 },
-  { id: 'test', label: 'TEST', role: 'Test', icon: '🧪', color: '#4ade80', angle: 45 },
+  { id: 'requirement',  label: 'REQ',  full: 'REQ-AGENT',  role: 'Requirement',    icon: '📋', color: '#a78bfa', x: 15, y: 18 },
+  { id: 'architecture', label: 'ARCH', full: 'ARCH-AGENT', role: 'Architecture',   icon: '🏗',  color: '#f59e0b', x: 85, y: 18 },
+  { id: 'code',         label: 'CODE', full: 'CODE-AGENT', role: 'Implementation', icon: '💻', color: '#38bdf8', x: 15, y: 82 },
+  { id: 'test',         label: 'TEST', full: 'TEST-AGENT', role: 'Verification',   icon: '🧪', color: '#4ade80', x: 85, y: 82 },
 ]
 
-/* Agent node positioned radially */
-/* Agent node positioned with Cyber-Grid "Tech-Frame" design */
-/* Agent node with "Neural Glass" design - matching global site style */
-function AgentMeshNode({ agent, isActive }) {
-  // Symmetric Grid Alignment (matching site aesthetics)
-  const coords = {
-    requirement: { x: 22, y: 22 },
-    architecture: { x: 78, y: 22 },
-    code: { x: 22, y: 78 },
-    test: { x: 78, y: 78 }
-  }
-  const pos = coords[agent.id]
+/* Curved bezier paths from center to each agent corner */
+function pathTo(a) {
+  const mx = a.x < 50 ? 36 : 64, my = a.y < 50 ? 40 : 60
+  const cx = a.x < 50 ? 22 : 78, cy = a.y < 50 ? 28 : 72
+  return `M 50,50 C ${mx},${my} ${cx},${cy} ${a.x},${a.y}`
+}
+function pathFrom(a) {
+  const mx = a.x < 50 ? 36 : 64, my = a.y < 50 ? 40 : 60
+  const cx = a.x < 50 ? 22 : 78, cy = a.y < 50 ? 28 : 72
+  return `M ${a.x},${a.y} C ${cx},${cy} ${mx},${my} 50,50`
+}
 
+/* Outer ring arcs connecting adjacent specialists */
+const OUTER_ARCS = [
+  'M 15,18 Q 50,2 85,18',
+  'M 85,18 Q 98,50 85,82',
+  'M 85,82 Q 50,98 15,82',
+  'M 15,82 Q 2,50 15,18',
+]
+
+/* ── Agent Node — futuristic tech-frame card ── */
+function AgentNode({ agent, isActive, taskText }) {
+  const c = agent.color
   return (
     <motion.div
-      initial={false}
-      animate={{
-        scale: isActive ? 1.1 : 1,
-        y: isActive ? -4 : 0,
-      }}
       className="absolute z-20"
-      style={{
-        left: `${pos.x}%`, top: `${pos.y}%`,
-        transform: 'translate(-50%, -50%)',
-        width: '88px', height: '88px',
-      }}
+      style={{ left: `${agent.x}%`, top: `${agent.y}%`, transform: 'translate(-50%, -50%)' }}
+      animate={{ scale: isActive ? 1.06 : 1 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 22 }}
     >
-      {/* Rounded Glass Card */}
-      <div
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-xl rounded-2xl border-2 transition-colors duration-500"
-        style={{
-          borderColor: isActive ? agent.color : '#1e3a5f',
-          boxShadow: isActive ? `0 0 25px ${agent.color}40, inset 0 0 15px ${agent.color}20` : '0 0 10px rgba(0,0,0,0.3)',
-        }}
-      />
-
-      {/* Soft Glow Underlay */}
+      {/* Outer glow aura */}
       {isActive && (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0.3, 0.6, 0.3] }}
-          transition={{ duration: 3, repeat: Infinity }}
-          className="absolute -inset-2 blur-2xl rounded-full z-0"
-          style={{ backgroundColor: agent.color }}
+          className="absolute -inset-4 rounded-2xl blur-2xl pointer-events-none"
+          style={{ backgroundColor: c }}
+          animate={{ opacity: [0.12, 0.28, 0.12] }}
+          transition={{ duration: 2.5, repeat: Infinity }}
         />
       )}
 
-      {/* Content */}
-      <div className="relative z-10 w-full h-full flex flex-col items-center justify-center p-2">
-        <motion.div
-          animate={isActive ? { y: [0, -3, 0] } : {}}
-          transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-          className="text-2xl mb-1 filter drop-shadow-md"
-        >
-          {agent.icon}
-        </motion.div>
-        <p className="text-[10px] font-black tracking-widest text-white leading-none">
-          {agent.label}
-        </p>
-        <p className="text-[7px] font-bold mt-1 text-slate-400 uppercase tracking-tighter opacity-80">
-          {agent.role}
-        </p>
+      {/* Card body */}
+      <div
+        className="relative w-[120px] overflow-hidden"
+        style={{
+          background: isActive
+            ? `linear-gradient(145deg, ${c}12 0%, ${c}06 100%)`
+            : 'rgba(8,15,30,0.92)',
+          border: `1.5px solid ${isActive ? c : '#0f2847'}`,
+          boxShadow: isActive
+            ? `0 0 24px ${c}25, inset 0 1px 0 ${c}18`
+            : '0 2px 8px rgba(0,0,0,0.4)',
+          clipPath: 'polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px))',
+        }}
+      >
+        {/* Top accent strip */}
+        <div className="h-[2px]" style={{ background: isActive ? `linear-gradient(90deg, transparent, ${c}, transparent)` : '#0f2847' }} />
+
+        {/* Scanning line when active */}
+        {isActive && (
+          <motion.div
+            className="absolute left-0 right-0 h-[1px] pointer-events-none"
+            style={{ background: `linear-gradient(90deg, transparent, ${c}60, transparent)` }}
+            animate={{ top: ['10%', '90%', '10%'] }}
+            transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
+          />
+        )}
+
+        <div className="px-3 py-2.5 text-center relative">
+          {/* Icon */}
+          <motion.div
+            className="text-xl mb-1 filter drop-shadow-md"
+            animate={isActive ? { y: [0, -2, 0] } : {}}
+            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            {agent.icon}
+          </motion.div>
+
+          {/* Label */}
+          <p className="text-[9px] font-black tracking-[0.2em] leading-none"
+            style={{ color: isActive ? c : '#475569' }}>
+            {agent.full}
+          </p>
+          <p className="text-[7px] mt-0.5 uppercase tracking-wider"
+            style={{ color: isActive ? c + 'aa' : '#1e3a5f' }}>
+            {agent.role}
+          </p>
+
+          {/* Status indicator */}
+          <div className="flex items-center justify-center gap-1 mt-2">
+            {isActive ? (
+              <>
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: c, boxShadow: `0 0 6px ${c}` }} />
+                <span className="text-[7px] font-black tracking-[0.15em]" style={{ color: c }}>ACTIVE</span>
+              </>
+            ) : (
+              <>
+                <span className="w-1 h-1 rounded-full bg-slate-800" />
+                <span className="text-[7px] text-slate-700 tracking-wider">STANDBY</span>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Bottom accent strip */}
+        <div className="h-[1px]" style={{ background: isActive ? c + '40' : '#0a1628' }} />
       </div>
 
-      {/* Subtle Active Indicator */}
-      {isActive && (
-        <div className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-white shadow-lg animate-pulse" />
-      )}
+      {/* Corner bracket decorations */}
+      {['top-0 left-0 border-t border-l', 'top-0 right-0 border-t border-r',
+        'bottom-0 left-0 border-b border-l', 'bottom-0 right-0 border-b border-r',
+      ].map((pos, i) => (
+        <div key={i} className={`absolute w-2 h-2 pointer-events-none ${pos}`}
+          style={{ borderColor: isActive ? c + 'aa' : '#0f284740' }} />
+      ))}
+
+      {/* Task snippet popover */}
+      <AnimatePresence>
+        {isActive && taskText && (
+          <motion.div
+            initial={{ opacity: 0, y: -4, scaleY: 0.5 }}
+            animate={{ opacity: 1, y: 6, scaleY: 1 }}
+            exit={{ opacity: 0, y: -4, scaleY: 0.5 }}
+            className="absolute left-1/2 -translate-x-1/2 w-[150px] px-2.5 py-1.5 rounded text-[7px] font-mono leading-snug z-30"
+            style={{
+              top: '100%',
+              background: `linear-gradient(135deg, ${c}15, ${c}08)`,
+              border: `1px solid ${c}30`,
+              color: c + 'cc',
+              backdropFilter: 'blur(8px)',
+            }}
+          >
+            {taskText.length > 65 ? taskText.slice(0, 65) + '…' : taskText}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   )
 }
 
-/* Orchestrator Neural Core - Premium Glass Hub */
-function OrchestratorCore({ isActive, activeAgentId }) {
-  const activeAgent = MESH_AGENTS.find(a => a.id === activeAgentId)
-  const coreColor = activeAgent ? activeAgent.color : '#3b82f6'
+/* ── Orchestrator Hub — central command core ── */
+function OrchestratorHub({ isActive, activeColor }) {
+  const c = activeColor || '#3b82f6'
 
   return (
     <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30">
-      <div className="relative flex items-center justify-center">
-        {/* Animated Glow Rings */}
-        <motion.div
-          animate={{ scale: [1, 1.15, 1], opacity: [0.3, 0.5, 0.3] }}
-          transition={{ duration: 4, repeat: Infinity }}
-          className="absolute w-32 h-32 rounded-full blur-2xl"
-          style={{ backgroundColor: coreColor }}
+      {/* Radar pulse rings (when dispatching) */}
+      {isActive && [0, 1].map(i => (
+        <motion.div key={`pulse-${i}`}
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border pointer-events-none"
+          style={{ width: 120, height: 120, borderColor: c + '25' }}
+          animate={{ scale: [0.6, 1.6], opacity: [0.5, 0] }}
+          transition={{ duration: 3.5, repeat: Infinity, delay: i * 1.5, ease: 'easeOut' }}
         />
+      ))}
 
-        {/* Inner Glass Orb */}
-        <motion.div
-          animate={{
-            boxShadow: isActive ? `0 0 50px ${coreColor}60, inset 0 0 20px ${coreColor}40` : `0 0 20px ${coreColor}20`
-          }}
-          className="w-24 h-24 rounded-full bg-slate-900/60 backdrop-blur-2xl border-4 flex flex-col items-center justify-center relative overflow-hidden"
-          style={{ borderColor: coreColor }}
-        >
-          <motion.div
-            animate={{ scale: isActive ? [1, 1.1, 1] : 1 }}
-            transition={{ duration: 2, repeat: Infinity }}
-            className="flex flex-col items-center"
-          >
-            <span className="text-4xl filter drop-shadow-lg mb-1">🧠</span>
-            <p className="text-[10px] font-black text-white tracking-[0.3em] uppercase">ORCH</p>
-          </motion.div>
+      {/* Outer rotating dashed ring */}
+      <motion.div
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none"
+        style={{ width: 100, height: 100, border: `1px dashed ${c}30` }}
+        animate={{ rotate: 360 }}
+        transition={{ duration: 20, repeat: Infinity, ease: 'linear' }}
+      />
 
-          {/* Core Energy Pulse */}
+      {/* Inner rotating ring (counter direction) */}
+      <motion.div
+        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none"
+        style={{ width: 86, height: 86, border: `1px solid ${c}18` }}
+        animate={{ rotate: -360 }}
+        transition={{ duration: 14, repeat: Infinity, ease: 'linear' }}
+      >
+        {/* Tick marks on inner ring */}
+        {[0, 90, 180, 270].map(deg => (
+          <div key={deg} className="absolute w-1 h-[3px] left-1/2 -translate-x-1/2"
+            style={{ top: -1, background: c + '60', transform: `translateX(-50%) rotate(${deg}deg)`, transformOrigin: '50% 43px' }} />
+        ))}
+      </motion.div>
+
+      {/* Core orb */}
+      <motion.div
+        className="w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center relative overflow-hidden"
+        style={{
+          background: `radial-gradient(circle at 35% 35%, ${c}25, #060e1a 70%)`,
+          border: `2px solid ${c}`,
+          boxShadow: `0 0 30px ${c}30, inset 0 0 15px ${c}15`,
+        }}
+        animate={isActive ? {
+          boxShadow: [`0 0 30px ${c}30, inset 0 0 15px ${c}15`, `0 0 50px ${c}50, inset 0 0 25px ${c}25`, `0 0 30px ${c}30, inset 0 0 15px ${c}15`]
+        } : {}}
+        transition={{ duration: 2, repeat: Infinity }}
+      >
+        <span className="text-2xl filter drop-shadow-lg">🧠</span>
+        <span className="text-[7px] font-black text-white tracking-[0.3em] mt-0.5">ORCH</span>
+
+        {/* Inner energy shimmer */}
+        {isActive && (
           <motion.div
-            animate={{ opacity: isActive ? [0.1, 0.4, 0.1] : 0 }}
-            transition={{ duration: 2, repeat: Infinity }}
-            className="absolute inset-0 bg-white blur-xl"
+            className="absolute inset-0 rounded-full pointer-events-none"
+            style={{ background: `radial-gradient(circle, ${c}25, transparent 60%)` }}
+            animate={{ opacity: [0.2, 0.5, 0.2] }}
+            transition={{ duration: 1.5, repeat: Infinity }}
           />
-        </motion.div>
+        )}
+      </motion.div>
 
-        {/* Outer Rotating Rim */}
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 12, repeat: Infinity, ease: 'linear' }}
-          className="absolute inset-0 border border-dashed border-white/10 rounded-full"
-        />
-      </div>
+      {/* Dispatching label */}
+      <AnimatePresence>
+        {isActive && (
+          <motion.span
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            className="absolute -bottom-5 left-1/2 -translate-x-1/2 whitespace-nowrap text-[7px] font-black tracking-[0.3em] animate-pulse"
+            style={{ color: c }}
+          >
+            DISPATCHING
+          </motion.span>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
 
-/* The full mesh component */
+/* ── Full Neural Control Mesh ── */
 function OrchestratorViz({ activeAgent, stepIndex, scenarioSteps }) {
+  const currentStep = stepIndex > 0 ? scenarioSteps?.[stepIndex - 1] : null
   const isOrch = activeAgent === 'orchestrator'
+  const rawTask = currentStep?.text ?? ''
+  const taskText = rawTask.replace(/^\[.*?\]:\s*/, '')
+  const activeColor = AGENT_META[activeAgent]?.color || '#3b82f6'
 
   return (
     <div className="w-full h-full flex flex-col">
-      <p className="text-xs font-black text-blue-400 tracking-[0.3em] uppercase text-center py-4 drop-shadow-sm">
-        NEURAL CONTROL MESH
-      </p>
+      {/* Title */}
+      <div className="text-center py-2.5 shrink-0">
+        <div className="flex items-center justify-center gap-3">
+          <div className="w-14 h-px bg-gradient-to-r from-transparent to-blue-500/30" />
+          <h3 className="text-[11px] font-black text-blue-400 tracking-[0.35em] uppercase">
+            Neural Control Mesh
+          </h3>
+          <div className="w-14 h-px bg-gradient-to-l from-transparent to-blue-500/30" />
+        </div>
+        <p className="text-[8px] text-slate-600 tracking-[0.2em] uppercase mt-0.5">
+          Agent Dispatch & Data Flow Network
+        </p>
+      </div>
 
-      <div className="relative flex-1 min-h-0 mx-4 mb-4 bg-slate-950/20 rounded-3xl border border-slate-800/50 overflow-hidden">
-        <div className="absolute inset-0 opacity-10 pointer-events-none"
-          style={{ backgroundImage: 'radial-gradient(#3b82f6 1px, transparent 1px)', backgroundSize: '24px 24px' }}
-        />
+      {/* Mesh viewport */}
+      <div className="relative flex-1 min-h-0 mx-2 rounded-2xl border border-slate-800/40 overflow-hidden"
+        style={{ background: 'radial-gradient(ellipse at 50% 50%, #0c1929 0%, #030712 100%)' }}>
 
-        <svg
-          className="absolute inset-0 w-full h-full pointer-events-none"
-          viewBox="0 0 100 100"
-          style={{ zIndex: 25 }}
-        >
+        {/* Dot grid background */}
+        <div className="absolute inset-0 opacity-[0.04] pointer-events-none"
+          style={{ backgroundImage: 'radial-gradient(circle, #3b82f6 0.5px, transparent 0.5px)', backgroundSize: '18px 18px' }} />
+
+        {/* Radar sweep from center */}
+        {activeAgent && (
+          <motion.div
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full pointer-events-none"
+            style={{
+              width: '80%', height: '80%',
+              border: `1px solid ${activeColor}10`,
+              background: `conic-gradient(from 0deg, transparent 0deg, ${activeColor}08 30deg, transparent 60deg)`,
+            }}
+            animate={{ rotate: 360 }}
+            transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
+          />
+        )}
+
+        {/* ─── SVG Connection Layer ─── */}
+        <svg className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 15 }}
+          viewBox="0 0 100 100" preserveAspectRatio="none">
           <defs>
-            <filter id="soft-glow">
-              <feGaussianBlur stdDeviation="2" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
+            <filter id="beam-glow">
+              <feGaussianBlur stdDeviation="1.2" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
             </filter>
+            <filter id="pkt-glow">
+              <feGaussianBlur stdDeviation="0.6" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+            {/* Per-agent gradient strokes */}
+            {MESH_AGENTS.map(a => (
+              <linearGradient key={`g-${a.id}`} id={`g-${a.id}`}
+                x1="50%" y1="50%" x2={a.x < 50 ? '0%' : '100%'} y2={a.y < 50 ? '0%' : '100%'}>
+                <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.7" />
+                <stop offset="100%" stopColor={a.color} stopOpacity="0.9" />
+              </linearGradient>
+            ))}
           </defs>
 
+          {/* Outer ring arcs (faint) */}
+          {OUTER_ARCS.map((d, i) => (
+            <path key={`oar-${i}`} d={d} fill="none" stroke="#0a1c35" strokeWidth="0.4" strokeDasharray="1.5 2.5" />
+          ))}
+
+          {/* Concentric reference circles */}
+          {[14, 26, 38].map(r => (
+            <circle key={`ref-${r}`} cx="50" cy="50" r={r} fill="none" stroke="#0a1628" strokeWidth="0.3" />
+          ))}
+
+          {/* Main data channels — center ↔ each agent */}
           {MESH_AGENTS.map(a => {
-            // Updated Symmetric Coordinates to match Agents
-            const coords = {
-              requirement: { x2: 22, y2: 22 },
-              architecture: { x2: 78, y2: 22 },
-              code: { x2: 22, y2: 78 },
-              test: { x2: 78, y2: 78 }
-            }
-            const { x2, y2 } = coords[a.id]
-            const isActive = activeAgent === a.id
-            const showFlow = isOrch || isActive
+            const isAct = activeAgent === a.id
+            const showFlow = isAct || isOrch
+            const toPath = pathTo(a)
+            const fromPath = pathFrom(a)
 
             return (
-              <g key={`flow-${a.id}`}>
-                {/* Background Shadow Link */}
-                <line
-                  x1="50" y1="50" x2={x2} y2={y2}
-                  stroke={isActive ? a.color : '#1e3a5f'}
-                  strokeWidth="1.5"
-                  opacity={isActive ? 0.45 : 0.25}
-                  style={{ transition: 'all 0.8s' }}
-                />
+              <g key={`ch-${a.id}`}>
+                {/* Base channel (always visible) */}
+                <path d={toPath} fill="none" stroke="#0a1c35" strokeWidth="0.6" />
 
-                {/* Soft Aura Glow */}
-                {isActive && (
-                  <motion.line
-                    x1="50" y1="50" x2={x2} y2={y2}
-                    stroke={a.color}
-                    strokeWidth="4"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: [0.15, 0.35, 0.15] }}
-                    transition={{ duration: 3, repeat: Infinity }}
-                    style={{ filter: 'blur(6px)' }}
-                  />
+                {/* Active channel glow layer */}
+                {isAct && (
+                  <>
+                    <motion.path d={toPath} fill="none" stroke={a.color} strokeWidth="3"
+                      style={{ filter: 'blur(5px)' }}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: [0.08, 0.2, 0.08] }}
+                      transition={{ duration: 2, repeat: Infinity }}
+                    />
+                    <path d={toPath} fill="none" stroke={`url(#g-${a.id})`} strokeWidth="1.2" opacity="0.6" />
+                  </>
                 )}
 
-                {/* Neural Anchors (Visual Lock-On) */}
-                <circle cx={x2} cy={y2} r="2.2" fill={isActive ? a.color : '#1e3a5f'} opacity={isActive ? 0.8 : 0.3} filter="url(#soft-glow)" />
-                <circle cx="50" cy="50" r="1.5" fill="#3b82f6" opacity="0.4" />
+                {/* Dashed overlay when visible but not active */}
+                {showFlow && !isAct && (
+                  <path d={toPath} fill="none" stroke="#1e3a5f" strokeWidth="0.4" strokeDasharray="1.5 2" opacity="0.5" />
+                )}
 
-                {/* Slow Floating Particle (Single) */}
-                {showFlow && (
-                  <circle r="2.2" fill={isActive ? 'white' : a.color} filter="url(#soft-glow)">
-                    <animateMotion
-                      dur="5s"
-                      repeatCount="indefinite"
-                      path={`M 50 50 L ${x2} ${y2}`}
-                    />
+                {/* Data packets TO agent */}
+                {showFlow && [0, 1].map(pi => (
+                  <g key={`to-${a.id}-${pi}`}>
+                    {/* Packet core */}
+                    <circle r={isAct ? 1.2 : 0.7}
+                      fill={isAct ? '#ffffff' : a.color}
+                      opacity={isAct ? 0.95 : 0.35}
+                      filter={isAct ? 'url(#pkt-glow)' : undefined}>
+                      <animateMotion
+                        dur={isAct ? '2s' : '5s'}
+                        repeatCount="indefinite"
+                        begin={`${pi * (isAct ? 0.9 : 2.2)}s`}
+                        path={toPath}
+                      />
+                    </circle>
+                    {/* Packet trail (active only) */}
+                    {isAct && (
+                      <circle r="2.5" fill={a.color} opacity="0.15" filter="url(#beam-glow)">
+                        <animateMotion
+                          dur="2s"
+                          repeatCount="indefinite"
+                          begin={`${pi * 0.9}s`}
+                          path={toPath}
+                        />
+                      </circle>
+                    )}
+                  </g>
+                ))}
+
+                {/* Return data packet FROM agent (active only) */}
+                {isAct && (
+                  <circle r="0.8" fill={a.color} opacity="0.5" filter="url(#pkt-glow)">
+                    <animateMotion dur="2.8s" repeatCount="indefinite" begin="0.4s" path={fromPath} />
                   </circle>
                 )}
+
+                {/* Endpoint anchor at agent */}
+                <circle cx={a.x} cy={a.y} r={isAct ? 2 : 1} fill={isAct ? a.color : '#0f2847'}
+                  opacity={isAct ? 0.7 : 0.3} filter={isAct ? 'url(#pkt-glow)' : undefined}>
+                  {isAct && (
+                    <animate attributeName="r" values="1.5;2.5;1.5" dur="2s" repeatCount="indefinite" />
+                  )}
+                </circle>
               </g>
             )
           })}
+
+          {/* Center anchor */}
+          <circle cx="50" cy="50" r="1.8" fill="#3b82f6" opacity="0.3" filter="url(#pkt-glow)" />
         </svg>
 
-        <OrchestratorCore isActive={isOrch} activeAgentId={activeAgent} />
-
+        {/* ─── HTML Agent Nodes ─── */}
         {MESH_AGENTS.map(a => (
-          <AgentMeshNode key={a.id} agent={a} isActive={activeAgent === a.id} />
+          <AgentNode key={a.id} agent={a}
+            isActive={activeAgent === a.id}
+            taskText={activeAgent === a.id ? taskText : null}
+          />
         ))}
+
+        {/* ─── Center Hub ─── */}
+        <OrchestratorHub isActive={isOrch} activeColor={activeColor} />
       </div>
 
-      <div className="px-6 pb-4 flex justify-between items-center text-[10px] font-bold tracking-widest text-slate-500 uppercase">
-        <span>● Synchronized</span>
-        <span className="text-blue-500/60 animate-pulse">LITE AGENT OS — V4.0</span>
+      {/* Current step summary */}
+      {currentStep && (
+        <motion.div key={stepIndex} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+          className="shrink-0 mx-2 mt-2 px-3 py-1.5 rounded-lg border text-[9px] font-mono truncate"
+          style={{
+            borderColor: activeColor + '25',
+            color: activeColor,
+            background: 'rgba(8,15,30,0.8)',
+          }}>
+          {currentStep.text}
+        </motion.div>
+      )}
+
+      {/* Status footer */}
+      <div className="px-4 py-1.5 flex justify-between items-center text-[7px] font-bold tracking-[0.2em] text-slate-700 uppercase shrink-0">
+        <span>● Neural Link Active</span>
+        <span className="text-blue-500/30 animate-pulse">LITE AGENT OS</span>
         <span>● Encrypted</span>
       </div>
     </div>
